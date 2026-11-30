@@ -25,3 +25,7 @@ Each tool gets a page under `src/pages/` and its own browser code under `src/too
 Use a single still JPG or PNG up to 50 MB, 16 megapixels and 8,192 pixels per side. Files with unusually long headers may require re-export. The result lists the pixel dimensions. Original-file downloads retain embedded metadata.
 
 Serve only the static output over HTTPS. The included `public/_headers` defines the production response headers for hosts supporting that file. On other hosts, configure equivalent HTTP response headers. Keep blob images and workers enabled for local processing. Verify the policy on the actual host before launch.
+
+## Browser tests
+
+Run `npx playwright install chromium` once and then `npm test`. To use an installed Google Chrome, run `CHROME_CHANNEL=chrome npm test`.
