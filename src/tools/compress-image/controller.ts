@@ -1,5 +1,4 @@
 import { processImage } from "./process";
-
 import { inspectImage } from "./inspect";
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -12,6 +11,9 @@ const progress = byId("status");
 const result = byId("result");
 const preview = byId<HTMLImageElement>("preview");
 const download = byId<HTMLAnchorElement>("download");
+const errorBox = byId("problem");
+const zoom = byId<HTMLButtonElement>("zoom");
+const previewBox = byId("preview-box");
 let selected: File | undefined;
 let revision = 0;
 let job: AbortController | undefined;
@@ -24,6 +26,12 @@ function invalidate() {
   job?.abort();
   job = undefined;
   byId("cancel").hidden = true;
+  zoom.setAttribute("aria-pressed", "false");
+  zoom.textContent = "View actual size";
+  previewBox.classList.remove("actual");
+  errorBox.hidden = true;
+  custom.removeAttribute("aria-invalid");
+  progress.textContent = "";
   result.hidden = true;
   drop.hidden = false;
   download.removeAttribute("href");
@@ -36,16 +44,24 @@ function size(bytes: number) {
   return bytes >= 1000000 ? (bytes / 1000000).toFixed(2) + " MB" : (bytes / 1000).toLocaleString(undefined, { maximumFractionDigits: 3 }) + " KB";
 }
 
+function showProblem(title: string, advice: string) {
+  progress.textContent = "";
+  byId("problem-title").textContent = title;
+  byId("problem-advice").textContent = advice;
+  errorBox.hidden = false;
+}
+
 async function processFile() {
   const current = revision;
   const file = selected;
-  if (!file) return;
   const chosen = presets.querySelector<HTMLInputElement>("input:checked")!.value;
   const kb = chosen === "custom" ? custom.valueAsNumber : Number(chosen);
   if (!Number.isSafeInteger(kb) || kb < 1 || kb > 50000) {
-    progress.textContent = "Enter a whole number from 1 to 50,000 KB.";
+    custom.setAttribute("aria-invalid", "true");
+    showProblem("Check the maximum file size", "Enter a whole number from 1 to 50,000 KB, or choose a preset above.");
     return;
   }
+  if (!file) return;
   const limit = kb * 1000;
   progress.textContent = "Preparing " + file.name + "...";
   const active = new AbortController();
@@ -54,24 +70,37 @@ async function processFile() {
   const deadline = window.setTimeout(() => {
     if (current !== revision) return;
     invalidate();
-    progress.textContent = "Processing took too long. Choose a smaller copy or reduce its dimensions and try again.";
+    showProblem("Processing timed out", "Choose a smaller copy or reduce its dimensions in your photo app, then try again.");
   }, 30000);
   try {
     const info = await inspectImage(file);
     const original = file.size <= limit;
-    const { blob: output } = await processImage(file, info, limit, active.signal);
+    const { blob: output, width, height } = await processImage(file, info, limit, active.signal);
     if (current !== revision) return;
     outputUrl = URL.createObjectURL(output);
     preview.src = download.href = outputUrl;
-    download.download = original ? file.name : (file.name.replace(/\.[^.]+$/, "") || "image") + "-compressed.jpg";
+    const stem = file.name.replace(/\.[^.]+$/, "").replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069/\\]/g, "").trim() || "image";
+    const extension = original && info.type === "image/png" ? ".png" : ".jpg";
+    download.download = stem + (original ? "" : "-compressed") + extension;
     download.textContent = original ? "Save original" : "Download JPG";
     byId("change").textContent = original ? "Your image already fits." : "Your image is ready.";
     byId("sizes").textContent = original ? size(file.size) + " / original file" : size(file.size) + " to " + size(output.size);
+    byId("dimensions").textContent = width + " x " + height + " pixels";
+    const tiny = !original && (Math.min(width, height) < 64 ||
+      Math.max(width, height) < Math.max(info.width, info.height) / 4);
+    byId("quality-note").hidden = !tiny;
+    byId("metadata-note").hidden = !original;
+    const moveFocus = document.activeElement === input || document.activeElement === byId("cancel");
     drop.hidden = true;
     result.hidden = false;
+    if (moveFocus) download.focus();
     progress.textContent = file.name + " fits within " + kb + " KB.";
   } catch (error) {
-    if (current === revision) progress.textContent = error instanceof Error ? error.message : "Try another JPG or PNG.";
+    if (current === revision) {
+      const advice = error instanceof Error && !(error instanceof DOMException)
+        ? error.message : "Choose the file again. If it still fails, export a fresh JPG or PNG copy.";
+      showProblem("Could not prepare this image", advice);
+    }
   } finally {
     clearTimeout(deadline);
     if (current === revision) { byId("cancel").hidden = true; job = undefined; }
@@ -82,19 +111,26 @@ function update(delay = 0) {
   invalidate();
   if (selected) {
     progress.textContent = "Checking target size...";
-    timer = window.setTimeout(processFile, delay);
   }
+  timer = window.setTimeout(processFile, delay);
 }
 function select(file?: File) {
   if (!file) return;
   selected = file;
   update();
 }
-byId("cancel").addEventListener("click", () => {
+function clearFile(message: string) {
   invalidate();
   selected = undefined;
-  progress.textContent = "Cancelled. Choose an image to start again.";
+  progress.textContent = message;
   input.focus();
+}
+byId("cancel").addEventListener("click", () => clearFile("Cancelled. Choose an image to start again."));
+byId("clear").addEventListener("click", () => clearFile("Image cleared from this page."));
+zoom.addEventListener("click", () => {
+  const actual = previewBox.classList.toggle("actual");
+  zoom.setAttribute("aria-pressed", String(actual));
+  zoom.textContent = actual ? "Fit preview" : "View actual size";
 });
 byId("replace").addEventListener("click", () => input.click());
 input.addEventListener("change", () => { select(input.files?.[0]); input.value = ""; });
@@ -105,10 +141,21 @@ presets.addEventListener("change", event => {
   update();
 });
 custom.addEventListener("input", () => update(200));
-drop.addEventListener("dragover", event => { event.preventDefault(); drop.classList.add("over"); });
+document.addEventListener("dragover", event => {
+  if (!event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  drop.classList.toggle("over", event.target instanceof Node && drop.contains(event.target));
+});
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-drop.addEventListener("drop", event => {
+document.addEventListener("drop", event => {
+  if (!event.dataTransfer?.types.includes("Files")) return;
   event.preventDefault();
   drop.classList.remove("over");
-  select(event.dataTransfer?.files[0]);
+  if (event.dataTransfer.files.length !== 1 ||
+      event.dataTransfer.items[0]?.webkitGetAsEntry?.()?.isDirectory) {
+    clearFile("");
+    showProblem("Choose one image", "Pick one JPG or PNG file. Folders and batches cannot be processed here.");
+    return;
+  }
+  select(event.dataTransfer.files[0]);
 });
