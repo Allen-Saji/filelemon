@@ -4,7 +4,7 @@ export async function fitImage(
   height: number,
   limit: number,
   render: (width: number, height: number) => (quality: number) => Promise<Blob>
-): Promise<Blob> {
+) {
   let scale = Math.min(1, 4096 / Math.max(width, height));
   for (;;) {
     const w = Math.max(1, Math.round(width * scale));
@@ -26,7 +26,7 @@ export async function fitImage(
           high = quality;
         }
       }
-      return best;
+      return { blob: best, width: w, height: h };
     }
     if (w === 1 && h === 1) throw new Error("Try a larger size limit.");
     scale *= Math.min(0.8, Math.sqrt(limit / smallest.size));
@@ -47,8 +47,9 @@ export async function decodeImage(file: Blob): Promise<HTMLImageElement> {
   }
 }
 
-export async function compressOnPage(file: File, limit: number, isCurrent: () => boolean) {
+export async function compressOnPage(file: File, limit: number, signal: AbortSignal) {
   const image = await decodeImage(file);
+  signal.throwIfAborted();
   const canvas = document.createElement("canvas");
   try {
     return await fitImage(image.naturalWidth, image.naturalHeight, limit, (w, h) => {
@@ -60,7 +61,7 @@ export async function compressOnPage(file: File, limit: number, isCurrent: () =>
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(image, 0, 0, w, h);
       return async quality => {
-        if (!isCurrent()) throw new Error("Cancelled.");
+        signal.throwIfAborted();
         return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob =>
           blob?.type === "image/jpeg" ? resolve(blob) : reject(new Error("Could not create the JPG.")),
           "image/jpeg", quality));

@@ -1,5 +1,4 @@
-import InlineWorker from "./worker?worker&inline";
-import { compressOnPage, decodeImage } from "./encode";
+import { processImage } from "./process";
 
 import { inspectImage } from "./inspect";
 
@@ -15,38 +14,22 @@ const preview = byId<HTMLImageElement>("preview");
 const download = byId<HTMLAnchorElement>("download");
 let selected: File | undefined;
 let revision = 0;
-let cancelWorker: (() => void) | undefined;
+let job: AbortController | undefined;
 let outputUrl = "";
 let timer: number | undefined;
 
 function invalidate() {
   revision++;
   clearTimeout(timer);
-  cancelWorker?.();
-  cancelWorker = undefined;
+  job?.abort();
+  job = undefined;
+  byId("cancel").hidden = true;
   result.hidden = true;
   drop.hidden = false;
   download.removeAttribute("href");
   preview.removeAttribute("src");
   if (outputUrl) URL.revokeObjectURL(outputUrl);
   outputUrl = "";
-}
-
-function onWorker(file: File, limit: number): Promise<Blob | undefined> {
-  if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") return Promise.resolve(undefined);
-  return new Promise(resolve => {
-    let worker: Worker;
-    try { worker = new InlineWorker(); } catch { resolve(undefined); return; }
-    const finish = (blob?: Blob) => {
-      worker.terminate();
-      cancelWorker = undefined;
-      resolve(blob);
-    };
-    cancelWorker = () => finish();
-    worker.onmessage = event => finish(event.data.blob);
-    worker.onerror = () => finish();
-    worker.postMessage({ file, limit });
-  });
 }
 
 function size(bytes: number) {
@@ -65,19 +48,18 @@ async function processFile() {
   }
   const limit = kb * 1000;
   progress.textContent = "Preparing " + file.name + "...";
-  try {
-    const { type } = await inspectImage(file);
+  const active = new AbortController();
+  job = active;
+  byId("cancel").hidden = false;
+  const deadline = window.setTimeout(() => {
     if (current !== revision) return;
+    invalidate();
+    progress.textContent = "Processing took too long. Choose a smaller copy or reduce its dimensions and try again.";
+  }, 30000);
+  try {
+    const info = await inspectImage(file);
     const original = file.size <= limit;
-    let output: Blob;
-    if (original) {
-      await decodeImage(file);
-      output = file.slice(0, file.size, type);
-    } else {
-      const workerBlob = await onWorker(file, limit);
-      if (current !== revision) return;
-      output = workerBlob?.type === "image/jpeg" ? workerBlob : await compressOnPage(file, limit, () => current === revision);
-    }
+    const { blob: output } = await processImage(file, info, limit, active.signal);
     if (current !== revision) return;
     outputUrl = URL.createObjectURL(output);
     preview.src = download.href = outputUrl;
@@ -90,6 +72,9 @@ async function processFile() {
     progress.textContent = file.name + " fits within " + kb + " KB.";
   } catch (error) {
     if (current === revision) progress.textContent = error instanceof Error ? error.message : "Try another JPG or PNG.";
+  } finally {
+    clearTimeout(deadline);
+    if (current === revision) { byId("cancel").hidden = true; job = undefined; }
   }
 }
 
@@ -105,6 +90,12 @@ function select(file?: File) {
   selected = file;
   update();
 }
+byId("cancel").addEventListener("click", () => {
+  invalidate();
+  selected = undefined;
+  progress.textContent = "Cancelled. Choose an image to start again.";
+  input.focus();
+});
 byId("replace").addEventListener("click", () => input.click());
 input.addEventListener("change", () => { select(input.files?.[0]); input.value = ""; });
 presets.addEventListener("change", event => {
