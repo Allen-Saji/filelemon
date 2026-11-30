@@ -1,0 +1,76 @@
+---
+import "../styles/site.css";
+const canonical = new URL("/compress-image/", Astro.site);
+const title = "Compress an image to 20 KB, 50 KB or a custom size | FileLemon";
+const description = "Make a JPG or PNG small enough for your form. Choose a maximum size, preview the result, and save it. Your image stays on your device.";
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" href="/lemon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="/" aria-label="FileLemon home"><img src="/lemon.svg" width="38" height="38" alt="" />filelemon</a>
+    <a href="#how">How it works</a>
+  </header>
+  <main>
+    <section class="workspace" aria-labelledby="title">
+      <div class="intro">
+        <h1 id="title">Compress <em>an image.</em></h1>
+        <p>Make a photo small enough for your form.</p>
+      </div>
+      <div class="tool">
+        <noscript>Enable JavaScript to compress your image on this device.</noscript>
+        <fieldset id="presets">
+          <legend>Maximum file size</legend>
+          <div class="choices">
+            {["20", "50", "100", "custom"].map((value) => (
+              <label><input type="radio" name="size" value={value} checked={value === "50"} /><span>{value === "custom" ? "Custom" : value + " KB"}</span></label>
+            ))}
+          </div>
+        </fieldset>
+        <label id="custom-row" hidden>Maximum size in KB
+          <input id="custom" type="number" inputmode="numeric" min="1" max="50000" step="1" value="75" />
+        </label>
+        <div id="drop">
+          <svg class="photo-icon" viewBox="0 0 56 44" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="2" y="2" width="52" height="40" rx="5"/><circle cx="15" cy="14" r="4"/><path d="m5 40 14-14 7 6 10-12 17 15"/></svg>
+          <label class="action picker"><input id="file" class="sr" type="file" accept="image/jpeg,image/png" />Choose image</label>
+          <p>or drop a JPG or PNG here</p>
+        </div>
+        <div id="result" hidden>
+          <h2 id="change"></h2>
+          <img id="preview" alt="Preview of the file ready to save" />
+          <p id="sizes"></p>
+          <a id="download" class="action" download>Download JPG</a>
+          <button id="replace" type="button">Choose another image</button>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+        <p class="privacy"><svg width="16" height="20" viewBox="0 0 18 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="9" width="14" height="11" rx="2"/><path d="M5 9V6a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Your image stays on this device.</p>
+      </div>
+      <figure>
+        <img src="/lemon-prints.webp" width="720" height="480" alt="" />
+        <figcaption>Example: 3.2 MB to 48 KB</figcaption>
+      </figure>
+    </section>
+    <section id="how">
+      <h2>How it works</h2>
+      <div class="answers">
+        <details open><summary>How do I get a photo under 50 KB?</summary><p>Select 50 KB and choose your JPG or PNG. FileLemon reduces JPEG quality and, when needed, image dimensions to fit the limit. Check the preview, then choose Download JPG.</p></details>
+        <details><summary>What happens to my original?</summary><p>Your original stays untouched. If it already fits, you can save it as-is. Larger images become JPG copies, with a white background wherever a PNG was transparent.</p></details>
+        <details><summary>Where does my image go?</summary><p>It stays in your browser. Your device processes the file locally. You can disconnect after this page loads and still finish the compression.</p></details>
+      </div>
+    </section>
+  </main>
+  <script>
+    import "../tools/compress-image/controller";
+  </script>
+</body>
+</html>

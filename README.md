@@ -1,0 +1,21 @@
+# FileLemon
+
+FileLemon compresses JPG and PNG images in the browser. Pick a preset or enter a maximum size in KB, inspect the preview, and download the result. Files that already fit keep their original bytes. Larger images are saved as JPGs, with transparency filled in white. One KB is 1,000 bytes.
+
+## Run locally
+
+Use the Node version in `.nvmrc`.
+
+```sh
+npm ci
+npm run dev
+npm run typecheck
+npm run build
+npm run preview
+```
+
+Open `/compress-image/` or the home page. The static production build is in `dist/`. Set `SITE_URL` before building to change the canonical origin and sitemap links.
+
+## Source layout
+
+Each tool gets a page under `src/pages/` and its own browser code under `src/tools/`. The image compressor checks the encoded file size after each pass. It uses an inline worker when supported and falls back to a local canvas. Fonts and artwork ship with the site.
