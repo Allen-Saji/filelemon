@@ -1,5 +1,7 @@
 import InlineWorker from "./worker?worker&inline";
-import { compressOnPage, decodeImage, imageType } from "./encode";
+import { compressOnPage, decodeImage } from "./encode";
+
+import { inspectImage } from "./inspect";
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = byId<HTMLInputElement>("file");
@@ -64,8 +66,7 @@ async function processFile() {
   const limit = kb * 1000;
   progress.textContent = "Preparing " + file.name + "...";
   try {
-    if (file.size > 50000000) throw new Error("Choose an image smaller than 50 MB.");
-    const type = await imageType(file);
+    const { type } = await inspectImage(file);
     if (current !== revision) return;
     const original = file.size <= limit;
     let output: Blob;

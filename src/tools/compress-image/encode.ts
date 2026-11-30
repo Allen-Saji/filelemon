@@ -33,13 +33,6 @@ export async function fitImage(
   }
 }
 
-export async function imageType(file: File) {
-  const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "image/jpeg";
-  if ([137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v)) return "image/png";
-  throw new Error("Choose a JPG or PNG image.");
-}
-
 export async function decodeImage(file: Blob): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file);
   try {
