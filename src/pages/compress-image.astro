@@ -45,8 +45,14 @@ const description = "Make an image small enough for your form. Choose a maximum 
           <p id="problem-advice"></p>
         </div>
         <div id="drop">
-          <svg class="photo-icon" viewBox="0 0 56 44" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="2" y="2" width="52" height="40" rx="5"/><circle cx="15" cy="14" r="4"/><path d="m5 40 14-14 7 6 10-12 17 15"/></svg>
-          <label class="action picker"><input id="file" class="sr" type="file" accept="image/*,.heic,.heif,.avif,.jxl,.jp2,.tif,.tiff,.psd,.psb,.tga,.dds,.exr,.hdr,.dng,.cr2,.cr3,.nef,.arw,.orf,.raf,.rw2,.ppm,.pgm,.pbm,.qoi" />Choose image</label>
+          <label class="action picker">
+            <input id="file" class="sr" type="file" accept="image/*,.heic,.heif,.avif,.jxl,.jp2,.tif,.tiff,.psd,.psb,.tga,.dds,.exr,.hdr,.dng,.cr2,.cr3,.nef,.arw,.orf,.raf,.rw2,.ppm,.pgm,.pbm,.qoi" />
+            <svg class="upload-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15" />
+              <path class="upload-arrow" d="M12 15V5m-4.5 4.5L12 5l4.5 4.5" />
+            </svg>
+            Choose image
+          </label>
           <p>or drop an image here</p>
         </div>
         <div id="result" hidden>

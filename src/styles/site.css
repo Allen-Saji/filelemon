@@ -81,7 +81,22 @@ legend, #change { font-weight: 550; font-size: clamp(18px, 1.5vw, 22px); letter-
 }
 #drop { border: 1.5px dashed var(--rule); }
 #drop.over { background: #fff9cb; border-color: #554f14; }
-.photo-icon { width: clamp(34px, 3vw, 44px); height: auto; margin-bottom: 2px; }
+.picker { gap: 8px; }
+.upload-icon { flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .upload-arrow {
+    animation: upload-cue 460ms ease-out 160ms;
+    transition: transform 160ms ease-out;
+  }
+  .picker:focus-within .upload-arrow, #drop.over .upload-arrow { transform: translateY(-2px); }
+  @media (hover: hover) {
+    .picker:hover .upload-arrow { transform: translateY(-2px); }
+  }
+}
+@keyframes upload-cue {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-3px); }
+}
 .action {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
   border: 0; padding: 8px clamp(24px, 2.5vw, 38px); border-radius: 100px; background: var(--lemon);
