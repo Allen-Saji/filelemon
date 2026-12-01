@@ -8,7 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && playwright test"
+    "test": "npm run build && playwright test",
+    "deploy:site": "npm run build && cf deploy ./dist"
   },
   "engines": {
     "node": ">=24.22.1"
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
+    "cf": "1.0.0-rc.7",
     "typescript": "^5.9.3"
   }
 }
