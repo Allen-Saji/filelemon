@@ -29,3 +29,11 @@ Serve only the static output over HTTPS. The included `public/_headers` defines 
 ## Browser tests
 
 Run `npx playwright install chromium` once and then `npm test`. To use an installed Google Chrome, run `CHROME_CHANNEL=chrome npm test`.
+
+## Cloudflare hosting and usage counts
+
+The public site runs on Workers Static Assets at <https://filelemon.metropolis-frontend.workers.dev/>. With an authorized Cloudflare CLI session, run `npm run deploy:site` to publish the static build. Its canonical origin, analytics origin check and Content Security Policy use the temporary Workers hostname. Update them together when switching domains.
+
+The separate `filelemon-metrics` Worker runs `cloudflare/collector.mjs` with a D1 binding named `DB` and a `SITE_ORIGIN` variable equal to the site's HTTPS origin. Apply `cloudflare/analytics.sql` to the `filelemon-analytics` database. The collector accepts fixed event names with empty POST bodies. The database stores only UTC date, event name and count.
+
+Open the database's Studio in Cloudflare and select `totals` for lifetime counts or `daily_counts` for the daily breakdown. A visit starts in a browser tab when there is no previous action or after 30 minutes of inactivity. A reload counts another page view. Download clicks count requests to save a file. A completed compression counts each successful run, including a changed size target. Blocked or offline analytics may undercount activity.

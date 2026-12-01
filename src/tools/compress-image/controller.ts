@@ -1,3 +1,4 @@
+import { track } from "./analytics";
 import { processImage } from "./process";
 import { inspectImage } from "./inspect";
 
@@ -19,6 +20,8 @@ let revision = 0;
 let job: AbortController | undefined;
 let outputUrl = "";
 let timer: number | undefined;
+
+track("page_view");
 
 function invalidate() {
   revision++;
@@ -58,6 +61,7 @@ async function processFile() {
   const kb = chosen === "custom" ? custom.valueAsNumber : Number(chosen);
   if (!Number.isSafeInteger(kb) || kb < 1 || kb > 50000) {
     custom.setAttribute("aria-invalid", "true");
+    track("target_error");
     showProblem("Check the maximum file size", "Enter a whole number from 1 to 50,000 KB, or choose a preset above.");
     return;
   }
@@ -70,6 +74,7 @@ async function processFile() {
   const deadline = window.setTimeout(() => {
     if (current !== revision) return;
     invalidate();
+    track("timeout");
     showProblem("Processing timed out", "Choose a smaller copy or reduce its dimensions in your photo app, then try again.");
   }, 30000);
   try {
@@ -93,12 +98,14 @@ async function processFile() {
     const moveFocus = document.activeElement === input || document.activeElement === byId("cancel");
     drop.hidden = true;
     result.hidden = false;
+    track(original ? "already_fits" : "compressed");
     if (moveFocus) download.focus();
     progress.textContent = file.name + " fits within " + kb + " KB.";
   } catch (error) {
     if (current === revision) {
       const advice = error instanceof Error && !(error instanceof DOMException)
         ? error.message : "Choose the file again. If it still fails, export a fresh JPG or PNG copy.";
+      track("file_error");
       showProblem("Could not prepare this image", advice);
     }
   } finally {
@@ -116,6 +123,7 @@ function update(delay = 0) {
 }
 function select(file?: File) {
   if (!file) return;
+  track("image_selected");
   selected = file;
   update();
 }
@@ -125,7 +133,11 @@ function clearFile(message: string) {
   progress.textContent = message;
   input.focus();
 }
-byId("cancel").addEventListener("click", () => clearFile("Cancelled. Choose an image to start again."));
+download.addEventListener("click", () => track("download_clicked"));
+byId("cancel").addEventListener("click", () => {
+  track("cancelled");
+  clearFile("Cancelled. Choose an image to start again.");
+});
 byId("clear").addEventListener("click", () => clearFile("Image cleared from this page."));
 zoom.addEventListener("click", () => {
   const actual = previewBox.classList.toggle("actual");
@@ -154,6 +166,7 @@ document.addEventListener("drop", event => {
   if (event.dataTransfer.files.length !== 1 ||
       event.dataTransfer.items[0]?.webkitGetAsEntry?.()?.isDirectory) {
     clearFile("");
+    track("multiple_files");
     showProblem("Choose one image", "Pick one JPG or PNG file. Folders and batches cannot be processed here.");
     return;
   }
