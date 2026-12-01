@@ -6,7 +6,8 @@ export default {
     const url = new URL(request.url);
     const event = url.pathname.slice(1);
     if (request.method !== "POST" || !allowed.has(event) || url.search) return new Response(null, {status: 404});
-    if (request.headers.get("Origin") !== env.SITE_ORIGIN) return new Response(null, {status: 403});
+    const origin = request.headers.get("Origin");
+    if (!origin || (origin !== env.SITE_ORIGIN && origin !== env.PREVIOUS_SITE_ORIGIN)) return new Response(null, {status: 403});
     if (Number(request.headers.get("Content-Length")) > 0) return new Response(null, {status: 413});
     // Some clients expose an empty POST as a zero-byte stream.
     if (request.body) {
@@ -19,6 +20,6 @@ export default {
     }
     await env.DB.prepare("INSERT INTO daily_counts(day,event,total) VALUES(date('now'),?,1) ON CONFLICT(day,event) DO UPDATE SET total=total+1")
       .bind(event).run();
-    return new Response(null, {status: 204, headers: {"Cache-Control":"no-store", "Access-Control-Allow-Origin": env.SITE_ORIGIN}});
+    return new Response(null, {status: 204, headers: {"Cache-Control":"no-store", "Access-Control-Allow-Origin": origin, "Vary":"Origin"}});
   }
 };

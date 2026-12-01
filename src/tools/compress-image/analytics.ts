@@ -2,7 +2,7 @@
 type Action = "page_view" | "image_selected" | "compressed" | "already_fits" | "download_clicked"
   | "cancelled" | "file_error" | "target_error" | "timeout" | "multiple_files";
 
-const collector = "https://filelemon-metrics.metropolis-frontend.workers.dev";
+const collector = "https://metrics.filelemon.com";
 const sessionKey = "filelemon-last-action";
 let lastAction = 0;
 
@@ -12,8 +12,10 @@ function count(event: Action | "visit") {
   }).catch(() => {});
 }
 
+const productionOrigins = new Set(["https://filelemon.com", "https://filelemon.metropolis-frontend.workers.dev"]);
+
 export function track(event: Action) {
-  if (location.origin !== "https://filelemon.metropolis-frontend.workers.dev" || !navigator.onLine) return;
+  if (!productionOrigins.has(location.origin) || !navigator.onLine) return;
   const now = Date.now();
   try {
     lastAction = Number(sessionStorage.getItem(sessionKey)) || lastAction;

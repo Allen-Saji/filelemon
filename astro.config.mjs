@@ -1,7 +1,7 @@
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  site: process.env.SITE_URL || "https://filelemon.metropolis-frontend.workers.dev",
+  site: process.env.SITE_URL || "https://filelemon.com",
   trailingSlash: "always",
   build: { inlineStylesheets: "never" },
   vite: { build: { assetsInlineLimit: 0 } },
