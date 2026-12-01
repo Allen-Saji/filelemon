@@ -71,16 +71,23 @@ async function processFile() {
   const active = new AbortController();
   job = active;
   byId("cancel").hidden = false;
-  const deadline = window.setTimeout(() => {
+  const expire = () => {
     if (current !== revision) return;
     invalidate();
     track("timeout");
     showProblem("Processing timed out", "Choose a smaller copy or reduce its dimensions in your photo app, then try again.");
-  }, 30000);
+  };
+  let deadline = window.setTimeout(expire, 30_000);
   try {
     const info = await inspectImage(file);
-    const original = file.size <= limit;
-    const { blob: output, width, height } = await processImage(file, info, limit, active.signal);
+    const original = (info.type === "image/png" || info.type === "image/jpeg") && file.size <= limit;
+    if (current !== revision) return;
+    if (info.type === "extended") {
+      progress.textContent = "Opening this format. The first use downloads an image decoder to your device.";
+      clearTimeout(deadline);
+      deadline = window.setTimeout(expire, 120_000);
+    }
+    const { blob: output, width, height, sourceWidth, sourceHeight } = await processImage(file, info, limit, active.signal);
     if (current !== revision) return;
     outputUrl = URL.createObjectURL(output);
     preview.src = download.href = outputUrl;
@@ -92,9 +99,10 @@ async function processFile() {
     byId("sizes").textContent = original ? size(file.size) + " / original file" : size(file.size) + " to " + size(output.size);
     byId("dimensions").textContent = width + " x " + height + " pixels";
     const tiny = !original && (Math.min(width, height) < 64 ||
-      Math.max(width, height) < Math.max(info.width, info.height) / 4);
+      Math.max(width, height) < (info.type === "extended" ? Math.max(sourceWidth ?? width, sourceHeight ?? height) : Math.max(info.width, info.height)) / 4);
     byId("quality-note").hidden = !tiny;
     byId("metadata-note").hidden = !original;
+    byId("still-note").hidden = info.type !== "extended";
     const moveFocus = document.activeElement === input || document.activeElement === byId("cancel");
     drop.hidden = true;
     result.hidden = false;
@@ -167,7 +175,7 @@ document.addEventListener("drop", event => {
       event.dataTransfer.items[0]?.webkitGetAsEntry?.()?.isDirectory) {
     clearFile("");
     track("multiple_files");
-    showProblem("Choose one image", "Pick one JPG or PNG file. Folders and batches cannot be processed here.");
+    showProblem("Choose one image", "Pick one image file. Folders and batches cannot be processed here.");
     return;
   }
   select(event.dataTransfer.files[0]);

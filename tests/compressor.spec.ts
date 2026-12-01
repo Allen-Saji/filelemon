@@ -125,7 +125,7 @@ test("dropping multiple files explains how to recover without navigating away", 
     transfer.items.add(new File(["sample"], "two.png"));
     document.body.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
   });
-  await expect(page.getByRole("alert")).toContainText("Pick one JPG or PNG");
+  await expect(page.getByRole("alert")).toContainText("Pick one image file");
   await expect(page).toHaveURL(/compress-image\/$/);
   await page.locator("#file").setInputFiles(await picture(page, 8, 8, false));
   await expect(page.locator("#metadata-note")).toBeVisible();
@@ -148,4 +148,34 @@ test("a camera JPEG is checked before either preview or compression", async ({ p
     await expect(page.getByRole("alert")).toContainText("4800 x 3400");
     await expect(page.locator("#preview")).not.toHaveAttribute("src", /./);
   }
+});
+
+test("additional image formats decode locally and download as JPEG", async ({ page }) => {
+  // Generate small ordinary images, then exercise the deployed browser worker under the production CSP.
+  const { ImageMagick, initializeImageMagick, MagickColors, MagickFormat } = await import("@imagemagick/magick-wasm");
+  await initializeImageMagick(readFileSync(new URL(import.meta.resolve("@imagemagick/magick-wasm/magick.wasm"))));
+  const samples = [MagickFormat.WebP, MagickFormat.Gif, MagickFormat.Bmp, MagickFormat.Tiff,
+    MagickFormat.Avif, MagickFormat.Jxl, MagickFormat.Ico, MagickFormat.Psd, MagickFormat.Ppm];
+  await openTool(page);
+  for (const format of samples) {
+    const buffer = ImageMagick.read(MagickColors.Red, 32, 24, image => image.write(format, data => Buffer.from(data)));
+    await page.locator("#file").setInputFiles({ name: "sample." + format.toLowerCase(), mimeType: "", buffer });
+    await expect(page.locator("#status"), format).toContainText("sample." + format.toLowerCase() + " fits");
+    const event = page.waitForEvent("download");
+    await page.locator("#download").click();
+    const downloaded = await event;
+    expect(downloaded.suggestedFilename()).toBe("sample-compressed.jpg");
+    const saved = readFileSync((await downloaded.path())!);
+    expect(saved.subarray(0,2)).toEqual(Buffer.from([255,216]));
+    expect(saved.length).toBeLessThanOrEqual(50000);
+    await expect(page.locator("#dimensions")).toHaveText("32 x 24 pixels");
+  }
+});
+
+test("flat SVG becomes a raster download even if already small", async ({ page }) => {
+  await openTool(page);
+  const buffer = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="green"/></svg>');
+  await page.locator("#file").setInputFiles({ name: "drawing.svg", mimeType: "image/svg+xml", buffer });
+  await expect(page.locator("#download")).toHaveAttribute("download", "drawing-compressed.jpg");
+  await expect(page.locator("#dimensions")).toHaveText("24 x 16 pixels");
 });

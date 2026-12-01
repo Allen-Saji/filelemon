@@ -47,7 +47,7 @@ export async function decodeImage(file: Blob): Promise<HTMLImageElement> {
   }
 }
 
-export async function compressOnPage(file: File, limit: number, signal: AbortSignal) {
+export async function compressOnPage(file: Blob, limit: number, signal: AbortSignal) {
   const image = await decodeImage(file);
   signal.throwIfAborted();
   const canvas = document.createElement("canvas");

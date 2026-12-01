@@ -2,7 +2,7 @@
 import "../styles/site.css";
 const canonical = new URL("/compress-image/", Astro.site);
 const title = "Compress an image to 20 KB, 50 KB or a custom size | FileLemon";
-const description = "Make a JPG or PNG small enough for your form. Choose a maximum size, preview the result, and save it. Your image stays on your device.";
+const description = "Make an image small enough for your form. Choose a maximum size, preview the result, and save it. Your image stays on your device.";
 ---
 <!doctype html>
 <html lang="en">
@@ -46,8 +46,8 @@ const description = "Make a JPG or PNG small enough for your form. Choose a maxi
         </div>
         <div id="drop">
           <svg class="photo-icon" viewBox="0 0 56 44" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="2" y="2" width="52" height="40" rx="5"/><circle cx="15" cy="14" r="4"/><path d="m5 40 14-14 7 6 10-12 17 15"/></svg>
-          <label class="action picker"><input id="file" class="sr" type="file" accept="image/jpeg,image/png" />Choose image</label>
-          <p>or drop a JPG or PNG here</p>
+          <label class="action picker"><input id="file" class="sr" type="file" accept="image/*,.heic,.heif,.avif,.jxl,.jp2,.tif,.tiff,.psd,.psb,.tga,.dds,.exr,.hdr,.dng,.cr2,.cr3,.nef,.arw,.orf,.raf,.rw2,.ppm,.pgm,.pbm,.qoi" />Choose image</label>
+          <p>or drop an image here</p>
         </div>
         <div id="result" hidden>
           <h2 id="change"></h2>
@@ -56,6 +56,7 @@ const description = "Make a JPG or PNG small enough for your form. Choose a maxi
           <p id="sizes"></p>
           <p id="dimensions"></p>
           <p id="quality-note" hidden>The file fits, but fine detail may be hard to read. Check the actual size or choose a larger limit.</p>
+          <p id="still-note" hidden>Saved as a still JPG. For animations or multipage files, check the selected frame in the preview.</p>
           <p id="metadata-note" hidden>Saving the original keeps its embedded information, including location if present.</p>
           <a id="download" class="action" download>Download JPG</a>
           <div class="file-actions"><button id="replace" type="button">Choose another image</button><button id="clear" type="button">Clear image</button></div>
@@ -72,10 +73,10 @@ const description = "Make a JPG or PNG small enough for your form. Choose a maxi
     <section id="how">
       <h2>How it works</h2>
       <div class="answers">
-        <details open><summary>How do I get a photo down to 50 KB or less?</summary><p>Select 50 KB and choose your JPG or PNG. FileLemon reduces JPEG quality and, when needed, image dimensions to fit the limit. Check the preview, then choose Download JPG.</p></details>
-        <details><summary>What happens to my original?</summary><p>Your original stays untouched. If it already fits, you can save it as-is. Larger images become JPG copies, with a white background wherever a PNG was transparent.</p></details>
-        <details><summary>Which images can I use?</summary><p>Choose one still JPG or PNG up to 50 MB and 16 megapixels, with neither side over 8,192 pixels. For an animated image, export one frame. When a form also requires specific dimensions, compare them with the pixel dimensions shown before downloading.</p></details>
-        <details><summary>Where does my image go?</summary><p>It stays in your browser. Your device processes the file locally. You can disconnect after this page loads and still finish the compression. Online, FileLemon counts visits and actions such as compressions, errors and download clicks. These counters receive no image data or filenames.</p></details>
+        <details open><summary>How do I get a photo down to 50 KB or less?</summary><p>Select 50 KB and choose your image. FileLemon reduces JPEG quality and, when needed, image dimensions to fit the limit. Check the preview, then choose Download JPG.</p></details>
+        <details><summary>What happens to my original?</summary><p>Your original stays untouched. Still JPGs and PNGs that already fit can be saved as-is. Other inputs become JPG copies, with a white background wherever a PNG was transparent.</p></details>
+        <details><summary>Which images can I use?</summary><p>Choose a photo, scan or graphic up to 50 MB and 16 megapixels, with neither side over 8,192 pixels. Inputs include JPG, PNG, WebP, HEIC, AVIF, GIF, BMP, TIFF, flat SVG, ICO, JPEG XL and PSD. Animations and multipage files produce a still JPG. Some proprietary formats require exporting a copy from the original app. When a form also requires specific dimensions, compare them with the pixel dimensions shown before downloading.</p></details>
+        <details><summary>Where does my image go?</summary><p>It stays in your browser. Your device processes the file locally. JPG and PNG work offline after the page loads. Additional formats may first need to download a decoder from this site. Online, FileLemon counts visits and actions such as compressions, errors and download clicks. These counters receive no image data or filenames.</p></details>
       </div>
     </section>
   </main>
