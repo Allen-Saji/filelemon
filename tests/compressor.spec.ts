@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-const headers = Object.fromEntries(readFileSync("public/_headers", "utf8").trim().split("\n").slice(1).map(line => {
+const headers = Object.fromEntries(readFileSync("public/_headers", "utf8").trim().split(/\n\s*\n/)[0].split("\n").slice(1).map(line => {
   const at = line.indexOf(":");
   return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
 }));
@@ -178,4 +178,27 @@ test("flat SVG becomes a raster download even if already small", async ({ page }
   await page.locator("#file").setInputFiles({ name: "drawing.svg", mimeType: "image/svg+xml", buffer });
   await expect(page.locator("#download")).toHaveAttribute("download", "drawing-compressed.jpg");
   await expect(page.locator("#dimensions")).toHaveText("24 x 16 pixels");
+});
+
+test("the canonical tool and its search and sharing metadata work without JavaScript", async ({ browser, request, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  try {
+    const page = await context.newPage();
+    await page.goto("/compress-image/");
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    expect(canonical).toBeTruthy();
+    await expect(page.getByRole("heading", {level: 1})).toHaveText("Compress an image.");
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical!);
+    const app = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
+    expect(app.url).toBe(canonical);
+    expect(app.offers.price).toBe("0");
+    const preview = new URL((await page.locator('meta[property="og:image"]').getAttribute("content"))!);
+    const image = await request.get(preview.pathname);
+    expect(image.ok()).toBe(true);
+    expect(image.headers()["content-type"]).toContain("image/jpeg");
+    expect(await (await request.get("/sitemap.xml")).text()).toContain("<loc>" + canonical + "</loc>");
+    expect(await (await request.get("/robots.txt")).text()).toContain(new URL("/sitemap.xml", canonical!).href);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/compress-image\/$/);
+  } finally { await context.close(); }
 });

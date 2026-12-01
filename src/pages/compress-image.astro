@@ -1,8 +1,22 @@
 ---
 import "../styles/site.css";
+import { Image, getImage } from "astro:assets";
+import lemonPrints from "../../public/lemon-prints.webp";
 const canonical = new URL("/compress-image/", Astro.site);
-const title = "Compress an image to 20 KB, 50 KB or a custom size | FileLemon";
-const description = "Make an image small enough for your form. Choose a maximum size, preview the result, and save it. Your image stays on your device.";
+const title = "Image compressor for 20 KB, 50 KB or 100 KB | FileLemon";
+const description = "Compress an image to 20 KB, 50 KB, 100 KB or a custom limit for free. Preview and download it in your browser. Your photo stays on your device.";
+const shareImage = await getImage({ src: lemonPrints, format: "jpeg", width: 720 });
+const shareUrl = new URL(shareImage.src, Astro.site);
+const application = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "FileLemon Image Compressor",
+  url: canonical.href,
+  description,
+  applicationCategory: "MultimediaApplication",
+  operatingSystem: "Web browser",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }
+};
 ---
 <!doctype html>
 <html lang="en">
@@ -13,12 +27,21 @@ const description = "Make an image small enough for your form. Choose a maximum 
   <meta name="description" content={description} />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FileLemon" />
+  <meta property="og:url" content={canonical.href} />
+  <meta property="og:image" content={shareUrl.href} />
+  <meta property="og:image:width" content="720" />
+  <meta property="og:image:height" content="480" />
+  <meta property="og:image:alt" content="FileLemon's printed lemon illustration" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json" set:html={JSON.stringify(application)} />
   <link rel="canonical" href={canonical} />
   <link rel="icon" href="/lemon.svg" type="image/svg+xml" />
 </head>
 <body>
   <header class="mast">
-    <a class="brand" href="/" aria-label="FileLemon home"><img src="/lemon.svg" width="38" height="38" alt="" />filelemon</a>
+    <a class="brand" href="/compress-image/" aria-label="FileLemon home"><img src="/lemon.svg" width="38" height="38" alt="" />filelemon</a>
     <a href="#how">How it works</a>
   </header>
   <main>
@@ -72,14 +95,15 @@ const description = "Make an image small enough for your form. Choose a maximum 
         <p class="privacy"><svg width="16" height="20" viewBox="0 0 18 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="9" width="14" height="11" rx="2"/><path d="M5 9V6a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Your image stays on this device.</p>
       </div>
       <figure>
-        <img src="/lemon-prints.webp" width="720" height="480" alt="" />
+        <Image src={lemonPrints} widths={[220, 440, 600]} sizes="(max-width: 740px) min(54vw, 220px), 300px" format="webp" loading="eager" alt="" />
         <figcaption>Example: 3.2 MB to 48 KB</figcaption>
       </figure>
     </section>
     <section id="how">
       <h2>How it works</h2>
       <div class="answers">
-        <details open><summary>How do I get a photo down to 50 KB or less?</summary><p>Select 50 KB and choose your image. FileLemon reduces JPEG quality and, when needed, image dimensions to fit the limit. Check the preview, then choose Download JPG.</p></details>
+        <details open><summary>How do I get a photo down to 50 KB or less?</summary><p>Select 50 KB and choose your image. Preview the result and save it. This is free and works without an account. The limit is 50,000 bytes. If a still JPG or PNG already fits, you can save the original. Otherwise, FileLemon makes a JPG copy and reduces its dimensions if needed.</p></details>
+        <details><summary>Can I use this for a signature or passport photo?</summary><p>Yes, if you need to meet a file-size limit. Check that the final dimensions match the form and that the signature or face is clear at actual size. FileLemon fits a maximum size. Your application lists the other requirements.</p></details>
         <details><summary>What happens to my original?</summary><p>Your original stays untouched. Still JPGs and PNGs that already fit can be saved as-is. Other inputs become JPG copies, with a white background wherever a PNG was transparent.</p></details>
         <details><summary>Which images can I use?</summary><p>Choose a photo, scan or graphic up to 50 MB and 16 megapixels, with neither side over 8,192 pixels. Inputs include JPG, PNG, WebP, HEIC, AVIF, GIF, BMP, TIFF, flat SVG, ICO, JPEG XL and PSD. Animations and multipage files produce a still JPG. Some proprietary formats require exporting a copy from the original app. When a form also requires specific dimensions, compare them with the pixel dimensions shown before downloading.</p></details>
         <details><summary>Where does my image go?</summary><p>It stays in your browser. Your device processes the file locally. JPG and PNG work offline after the page loads. Additional formats may first need to download a decoder from this site. Online, FileLemon counts visits and actions such as compressions, errors and download clicks. These counters receive no image data or filenames.</p></details>
