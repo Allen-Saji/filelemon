@@ -36,6 +36,40 @@ async function picture(page: Page, width = 800, height = 600, noise = true) {
   return { name: "photo.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") };
 }
 
+test("download analytics requires a user click on a ready result", async ({ page, context, baseURL }) => {
+  // Serve the build locally under the origin that enables analytics. Capture every event locally.
+  const site = "https://filelemon.com";
+  const events: string[] = [];
+  await context.route("https://**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.origin === "https://metrics.filelemon.com") {
+      events.push(url.pathname.slice(1));
+      await route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": site } });
+    } else if (url.origin === site) {
+      const response = await route.fetch({ url: new URL(url.pathname, baseURL).href, maxRedirects: 0 });
+      await route.fulfill({ response });
+    } else {
+      await route.abort();
+    }
+  });
+  await page.goto(site + "/compress-image/");
+  await expect.poll(() => events).toContain("page_view");
+  const download = page.locator("#download");
+  await expect(download).toBeHidden();
+  await download.dispatchEvent("click");
+  await page.locator("#file").setInputFiles(await picture(page, 2, 1, false));
+  await expect(download).toBeVisible();
+  await download.dispatchEvent("click");
+  const saved = page.waitForEvent("download");
+  await download.focus();
+  await download.press("Enter");
+  expect((await saved).suggestedFilename()).toBe("photo.png");
+  await page.locator("#clear").click();
+  await download.dispatchEvent("click");
+  await page.waitForLoadState("networkidle");
+  expect(events.sort()).toEqual(["already_fits", "download_clicked", "image_selected", "page_view", "visit"]);
+});
+
 test("local download meets the target and reports dimensions at 1 KB", async ({ page, context }) => {
   await openTool(page);
   const image = await picture(page);

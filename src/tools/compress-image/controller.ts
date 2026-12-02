@@ -141,7 +141,11 @@ function clearFile(message: string) {
   progress.textContent = message;
   input.focus();
 }
-download.addEventListener("click", () => track("download_clicked"));
+download.addEventListener("click", event => {
+  if (event.isTrusted && outputUrl && !result.hidden && download.href === outputUrl) {
+    track("download_clicked");
+  }
+});
 byId("cancel").addEventListener("click", () => {
   track("cancelled");
   clearFile("Cancelled. Choose an image to start again.");
