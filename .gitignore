@@ -4,3 +4,11 @@ dist/
 test-results/
 playwright-report/
 .cloudflare/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
