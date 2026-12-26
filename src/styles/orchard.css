@@ -163,7 +163,12 @@ footer strong {
   top: 11px;
   left: 9px;
 }
+.search:focus-within {
+  background: #fff8ce;
+  box-shadow: 5px 7px var(--ink);
+}
 .search input {
+  outline: none;
   flex: 1;
   background: none;
   height: 52px;
