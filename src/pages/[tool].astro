@@ -1,0 +1,342 @@
+---
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Icon from "../components/Icon.astro";
+import { catalog } from "../tools/studio/catalog";
+export function getStaticPaths() {
+  return catalog
+    .slice(1)
+    .map((t) => ({ params: { tool: t.slug }, props: { t } }));
+}
+const { t } = Astro.props;
+const key = t.slug;
+const batch = key === "batch-resize";
+const sheet = key === "photo-sheet";
+const crop = key === "crop-image";
+const range = key === "compress-image-kb-range";
+const signature = key === "remove-signature-background";
+const bg = key === "photo-background";
+const caption = key === "name-date-photo";
+const sample: Record<string, number[]> = {
+  "resize-signature": [140, 60, 200, 10, 20],
+  "thumb-impression": [240, 240, 200, 20, 50],
+  "handwritten-declaration": [800, 400, 200, 50, 100],
+  "passport-photo": [35, 45, 300],
+  "photo-sheet": [35, 45, 300],
+  "crop-image": [1, 1],
+  "resize-image": [600],
+  "batch-resize": [800],
+  "compress-image-kb-range": [0, 0, 300, 10, 20],
+};
+const [w, h, dpi = 300, min, max] = sample[key] || [];
+const physical = sheet || key === "passport-photo";
+const sized = !!w;
+const adjustable =
+  !!min || batch || key === "resize-image" || key === "passport-photo";
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const description =
+  t.description + " " + t.guide.split(". ")[0].replace(/\.$/, "") + ".";
+const related = catalog.filter(
+  (x) =>
+    x.slug !== key &&
+    (x.group === t.group ||
+      [
+        "compress-image",
+        "resize-image",
+        "resize-signature",
+        "passport-photo",
+      ].includes(x.slug)),
+);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t.title} | FileLemon</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/lemon.svg" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:description" content={description} />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        name: t.title,
+        url: canonical.href,
+        description,
+        applicationCategory: "MultimediaApplication",
+        operatingSystem: "Web browser",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+      })}
+    />
+  </head>
+  <body>
+    <Header />
+    <main class="editor">
+      <a href="/#tools">&larr; All tools</a>
+      <div class="title">
+        <Icon icon={t.icon} />
+        <h1>{t.title}</h1>
+      </div>
+      <p>{t.description} Your files stay on this device.</p>
+      <noscript>Enable JavaScript to edit your image in this browser.</noscript>
+      <form id="studio" data-key={key}>
+        <section class="pane">
+          <label class="pick">
+            <svg
+              class="land"
+              aria-hidden="true"
+              viewBox="0 0 200 54"
+              preserveAspectRatio="none"
+              shape-rendering="crispEdges"
+            >
+              <path
+                fill="#fff"
+                d="M8 12h18V9h-5V6h-7v3H8zM158 20h30v-4h-6v-4h-12v3h-6v2h-6z"
+              />
+              <path
+                fill="#91dbbc"
+                d="M0 28h14v4h6v5h9v4h14v4h9v4h101v-6h10v-4h11v-6h9v-4h17v25H0z"
+              />
+              <path
+                fill="#94ce55"
+                d="M0 41h17v4h18v3h15v3h89v-2h23v-4h21v-4h17v13H0z"
+              />
+            </svg>
+            <input
+              id="source"
+              type="file"
+              multiple={batch}
+              accept="image/*,.heic,.heif,.tif,.avif"
+            />
+            <strong>{batch ? "Choose images" : "Choose image"}</strong>
+            <span>or drop {batch ? "files" : "a file"} here</span>
+          </label>
+          <p id="details">
+            Up to 50 MB and 16 megapixels per image. Still output only.
+          </p>
+          <div class="stage" hidden>
+            <canvas id="preview" aria-label="Image preview"></canvas>
+          </div>
+          {bg && <p>Click the background in the preview to sample a colour.</p>}
+          <button type="button" id="actual" hidden>
+            View actual size
+          </button>
+          <div id="feedback" role="status"></div>
+          <a id="save" class="primary" hidden download>
+            Download
+          </a>
+          <button id="clear-source" type="button" hidden>
+            Clear
+          </button>
+        </section>
+        <section class="pane settings">
+          <h2>{crop ? "Aspect ratio" : "Settings"}</h2>
+          {(physical || crop || key === "change-dpi") && (
+            <div class="quick">
+              {(physical
+                ? ["35 x 45 mm", "2 x 2 in"]
+                : crop
+                  ? ["1:1", "4:3", "3:4", "16:9"]
+                  : ["100 DPI", "200 DPI", "300 DPI"]
+              ).map((label) => (
+                <button type="button">{label}</button>
+              ))}
+            </div>
+          )}
+          {sheet && (
+            <label>
+              Paper
+              <select id="paper">
+                <option>A4</option>
+                <option>4x6</option>
+              </select>
+            </label>
+          )}
+          {sized && (
+            <div class="pair">
+              <label>
+                Width
+                <input
+                  id="width"
+                  type="number"
+                  value={w}
+                  min="0.01"
+                  step="any"
+                  required={crop || sheet}
+                />
+              </label>
+              <label>
+                Height
+                <input
+                  id="height"
+                  type="number"
+                  value={h}
+                  placeholder="Auto"
+                  min="0.01"
+                  step="any"
+                  required={crop || sheet}
+                />
+              </label>
+            </div>
+          )}
+          {!crop && !signature && (
+            <div class="pair">
+              {sized && (
+                <label>
+                  Unit
+                  <select id="unit">
+                    {["px", "mm", "cm", "in"].map((u) => (
+                      <option selected={physical ? u === "mm" : u === "px"}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                DPI
+                <input
+                  id="dpi"
+                  type="number"
+                  required
+                  value={dpi}
+                  min="1"
+                  max="2400"
+                />
+              </label>
+            </div>
+          )}
+          {sized && !crop && (
+            <label>
+              Framing
+              <select id="frame">
+                <option value="fit">Fit with white margins</option>
+                <option value="crop" selected={physical}>
+                  Crop to fill
+                </option>
+              </select>
+            </label>
+          )}
+          {sized && (
+            <div id="position" hidden={!physical && !crop}>
+              {["Zoom", "Horizontal", "Vertical"].map((label, i) => (
+                <label>
+                  {label}
+                  <input
+                    type="range"
+                    id={label}
+                    min={i ? 0 : 100}
+                    max={i ? 100 : 500}
+                    value={i ? 50 : 100}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+          {caption && (
+            <>
+              <label>
+                Name
+                <input
+                  id="person"
+                  required
+                  maxlength="75"
+                  placeholder="Full name"
+                />
+              </label>
+              <label>
+                Date
+                <input
+                  id="date"
+                  required
+                  maxlength="30"
+                  placeholder="DD/MM/YYYY"
+                />
+              </label>
+            </>
+          )}
+          {bg && (
+            <label>
+              New background
+              <select id="colour">
+                <option value="#ffffff">White</option>
+                <option value="#449adf">Blue</option>
+              </select>
+            </label>
+          )}
+          {(bg || signature) && (
+            <label>
+              Tolerance
+              <input type="range" min="1" max="180" value="54" id="tolerance" />
+            </label>
+          )}
+          {adjustable && (
+            <>
+              <div class="pair">
+                <label>
+                  Min KB
+                  <input
+                    id="min"
+                    type="number"
+                    min="0"
+                    max="50000"
+                    value={min}
+                    placeholder="None"
+                  />
+                </label>
+                <label>
+                  Max KB
+                  <input
+                    id="max"
+                    type="number"
+                    min="1"
+                    max="50000"
+                    value={max}
+                    required={range}
+                    placeholder="None"
+                  />
+                </label>
+              </div>
+              <label class="check">
+                <input type="checkbox" id="pad" />
+                Allow empty JPG comments to reach the minimum (up to 100 KB).
+                This adds bytes without adding detail.
+              </label>
+            </>
+          )}
+          {signature && <p>Transparent PNG output</p>}
+          <button class="primary" id="run" disabled>
+            {batch ? "Create ZIP" : signature ? "Create PNG" : "Create JPG"}
+          </button>
+        </section>
+      </form>
+      <section class="help">
+        <h2>How to use this tool</h2>
+        <p>{t.guide}</p>
+        <p>
+          Choose {batch ? "your images" : "an image"}, check the settings and
+          select{" "}
+          {batch ? "Create ZIP" : signature ? "Create PNG" : "Create JPG"}.
+          Review the result before downloading. For applications, follow the
+          current notice. The starting values are examples.
+        </p>
+        <h2>Related tools</h2>
+        <div class="links">
+          {related.map((x) => (
+            <a href={`/${x.slug}/`}>{x.name}</a>
+          ))}
+        </div>
+      </section>
+    </main>
+    <Footer />
+    <script>
+      import "../tools/studio/controller";
+    </script>
+  </body>
+</html>

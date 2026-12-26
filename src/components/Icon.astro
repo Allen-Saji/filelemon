@@ -1,0 +1,43 @@
+---
+const { icon: i } = Astro.props;
+const colors = [
+  "#ffa57a",
+  "#86d6ff",
+  "#c5afff",
+  "#a0e8aa",
+  "#ffc5d9",
+  "#ffdf65",
+];
+const marks = [
+  "M5 4h10M10 4v4m-3-3 3 3 3-3M5 16h10m-5 0v-4m-3 3 3-3 3 3",
+  "M4 10V4h6m-6 0 5 5m7 1v6h-6m6 0-5-5",
+  "M4 16l1-4 9-9 3 3-9 9zM11 6l3 3",
+  "M7 6h6v5H7zM5 16v-2h10v2",
+  "M6 3v11h11M3 6h11v11",
+  "M3 5h14M3 15h14M6 8v4m3-4-3 2 3 2m5-4v4m-3-4 3 2-3 2",
+  "M4 4h12v12H4zM8 4v4m4-4v2M4 12h4",
+  "M4 15l5-6 3 3 2-2 3 5zM13 5h2v2h-2z",
+  "M4 12l8-8 5 5-7 7H7zM8 8l5 5M9 16h8",
+  "M4 9l6-6 6 6-6 6zM7 3l4 5m4 6h2v2h-2z",
+  "M4 12V7h2V5h8v2h2v7M7 15V8h6v8m-3-5v5",
+  "M4 5h12M4 9h12M4 13h6m2 3 5-5",
+  "M4 4h4v5H4zm8 0h4v5h-4zM4 12h4v4H4zm8 0h4v4h-4z",
+  "M4 5h12v3M4 8V5m6 0v11m-3 0h6",
+  "M3 7l7-4 7 4-7 4zM3 10l7 4 7-4M3 14l7 4 7-4",
+];
+---
+
+<svg
+  class="sprite"
+  viewBox="0 0 24 24"
+  width="48"
+  height="48"
+  aria-hidden="true"
+  shape-rendering="crispEdges"
+>
+  <g transform="translate(2 2)" stroke="currentColor" stroke-width="1.5">
+    <path fill={colors[i % 6]} d="M3 0h14v2h3v16h-3v2H3v-2H0V2h3z" />
+    <path stroke="#fff" d="M2 5V3h3" />
+    <path fill="none" d={marks[i]} />
+  </g>
+</svg>

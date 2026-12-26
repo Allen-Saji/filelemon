@@ -17,8 +17,10 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource/pixelify-sans": "^6.0.0",
     "@imagemagick/magick-wasm": "0.0.46",
-    "astro": "7.4.13"
+    "astro": "7.4.13",
+    "fflate": "^0.8.4"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
