@@ -132,3 +132,146 @@
     background: white;
   }
 }
+.paper #file-info,
+.paper .quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.paper #reader,
+.paper #draw,
+.paper #result,
+.paper #fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.paper #fields:empty {
+  display: none;
+}
+.paper #view,
+.paper #ink {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  max-height: 72vh;
+  margin: auto;
+  box-shadow:
+    0 0 0 2px #233134,
+    3px 4px #233134;
+  background: white;
+}
+.paper #ink {
+  touch-action: none;
+  cursor: crosshair;
+}
+.paper[data-paper="redact-pdf"] #view {
+  touch-action: none;
+  cursor: crosshair;
+}
+.paper[data-paper="fill-pdf"] #view,
+.paper[data-paper="sign-pdf"] #view,
+.paper[data-paper$="watermark"] #view,
+.paper[data-paper="watermark-pdf"] #view {
+  cursor: crosshair;
+}
+.paper textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  padding: 10px;
+  border: var(--line);
+  background: white;
+  color: var(--ink);
+  resize: vertical;
+}
+.paper #dimensions,
+.paper #fields {
+  max-height: 380px;
+  overflow: auto;
+}
+.paper #dimensions p {
+  padding: 8px;
+  border-bottom: 1px solid #c7ccba;
+}
+.paper #feedback {
+  white-space: pre-line;
+}
+.paper #image {
+  font-size: 14px;
+}
+.paper #reader p {
+  font-size: 15px;
+}
+.paper .pick:has(+ #details + #file-info:not([hidden])) {
+  padding-block: 16px 24px;
+}
+@media (min-width: 900px) {
+  .paper .workspace-page {
+    position: sticky;
+    top: 12px;
+  }
+  .paper #view {
+    max-height: 54vh;
+  }
+}
+@media (max-width: 740px) {
+  .paper #view {
+    max-height: 52vh;
+  }
+  .paper #reader .quick button {
+    padding: 5px 8px;
+  }
+}
+
+.paper .pane:has(#file-info:not([hidden])) :is(.pick, #details) {
+  display: none;
+}
+.paper #file-info strong {
+  flex: 1 1 170px;
+}
+.paper #viewport {
+  padding: 5px;
+  overflow: auto;
+  max-height: 65vh;
+}
+.paper #viewport.large #view {
+  max-height: none;
+  max-width: none;
+  width: 175%;
+}
+.paper #zoom {
+  justify-self: center;
+}
+.paper .workspace-page:has(#result:not([hidden])),
+.paper .workspace-page:has(#dimensions:not(:empty)) {
+  position: static;
+}
+.paper #reader {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.paper #viewport.large {
+  border: 1px dashed var(--ink);
+}
+.paper #fields label {
+  padding: 2px;
+}
+.paper select[multiple] {
+  height: 110px;
+}
+.paper .settings #ink {
+  background:
+    linear-gradient(transparent 77%, #ced4c9 77% 78%, transparent 78%), white;
+}
+@media (max-width: 740px) {
+  .paper #viewport {
+    max-height: 54vh;
+  }
+  .paper #file-info strong {
+    flex-basis: 100%;
+  }
+}

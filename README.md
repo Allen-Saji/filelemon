@@ -1,6 +1,6 @@
 # [![FileLemon](docs/orchard.svg)](https://filelemon.com/)
 
-Prepare PDFs, photos and signatures for online forms. Your files stay in your browser. All 23 tools are free to use without an account.
+Prepare PDFs, photos and signatures for online forms. Your files stay in your browser. All 33 tools are free to use without an account.
 
 **[Open FileLemon](https://filelemon.com/)**
 
@@ -10,6 +10,14 @@ Prepare PDFs, photos and signatures for online forms. Your files stay in your br
 - [Combine photos into a PDF](https://filelemon.com/jpg-to-pdf/) or [save PDF pages as JPGs](https://filelemon.com/pdf-to-jpg/).
 - [Merge PDFs](https://filelemon.com/merge-pdf/), [extract pages](https://filelemon.com/split-pdf/) or [reorder, rotate and remove pages](https://filelemon.com/organize-pdf/).
 - [Put both sides of an ID on A4](https://filelemon.com/id-card-to-pdf/) or [self-attest a copy](https://filelemon.com/self-attest-pdf/) with a visible signature and date.
+- [Check file size, page count and dimensions](https://filelemon.com/pdf-size-checker/) or [resize PDF pages](https://filelemon.com/resize-pdf/) to a paper size.
+- [Fill a form](https://filelemon.com/fill-pdf/), [sign a page](https://filelemon.com/sign-pdf/) or [extract selectable text](https://filelemon.com/extract-text-from-pdf/).
+
+## <img src="docs/portrait.svg" width="28" height="28" alt=""> Share a document copy
+
+- [Set a PDF password](https://filelemon.com/protect-pdf/) or [remove it with the current password](https://filelemon.com/unlock-pdf/).
+- [Add a watermark](https://filelemon.com/watermark-pdf/) or [label a KYC copy](https://filelemon.com/kyc-watermark/) with the recipient, purpose and date.
+- [Redact private details](https://filelemon.com/redact-pdf/) by drawing boxes over them. Review every page. The download contains only page images, so fields, links and searchable text are lost.
 
 Keep your original. Editing a PDF can invalidate a digital signature. Self-attestation adds a visible mark only.
 
@@ -45,7 +53,7 @@ For paper copies, [make an A4 or 4x6 print sheet](https://filelemon.com/photo-sh
 <details>
 <summary><strong>File limits and privacy</strong></summary>
 
-- PDF tools support up to 100 pages and 50 MB of input in total. Use unlocked PDFs.
+- PDF tools accept up to 50 MB of PDF input. Editors with a page preview support up to 100 pages. Use an unlocked file unless you are removing a password.
 - Each image can be up to 50 MB and 16 megapixels, with neither side over 8,192 pixels.
 - FileLemon counts 1 KB as 1,000 bytes. Optional JPG padding adds bytes without improving image quality.
 - The compressor can return the original JPG or PNG if it already fits. That file keeps any embedded information, including location.

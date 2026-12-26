@@ -1,4 +1,4 @@
-export const pdfTools = [
+const original = [
   [
     "jpg-to-pdf",
     "JPG to PDF",
@@ -63,13 +63,99 @@ export const pdfTools = [
     "Choose a PDF and your own signature image. Enter the wording required by the recipient and check the date. Choose the page and adjust the placement in the preview.",
     "This adds a visible mark. It does not create a certificate-based digital signature. Check whether the recipient accepts an image of your signature.",
   ],
-].map(([slug, name, title, description, guide, note], i) => ({
-  slug,
-  name,
-  title,
-  description,
-  guide,
-  note,
-  group: "PDF",
-  icon: 15 + i,
-}));
+];
+const editors = [
+  [
+    "resize-pdf",
+    "Resize PDF",
+    "Resize PDF pages to A4, A3, Letter or Legal",
+    "Fit mixed pages to one paper size without stretching.",
+    "Choose a paper size or enter custom dimensions in millimetres. Pick an orientation and check the margins before saving.",
+    "This changes the printed page size. To meet an upload limit in KB, use Compress PDF instead.",
+  ],
+  [
+    "protect-pdf",
+    "Protect PDF",
+    "Password protect a PDF online",
+    "Require a password to open a PDF copy.",
+    "Choose an unlocked PDF and enter the same new password twice. Save a copy and check that it opens in your PDF reader.",
+    "Keep the original and store your password safely. FileLemon cannot recover a forgotten password.",
+  ],
+  [
+    "unlock-pdf",
+    "Unlock PDF",
+    "Remove a PDF password with the current password",
+    "Save an unlocked copy of a PDF you can open.",
+    "Choose the protected file and enter its current password. Download the copy only if you have permission to remove the password.",
+    "The new copy opens without a password. Store it somewhere private.",
+  ],
+  [
+    "sign-pdf",
+    "Sign PDF",
+    "Sign a PDF online with a drawn or typed signature",
+    "Draw, type or upload a signature and place it on a page.",
+    "Choose the page, make your signature and tap where it should appear. Adjust its size, then save your signed copy.",
+    "This adds a visible signature. It does not create a certificate-based digital signature.",
+  ],
+  [
+    "watermark-pdf",
+    "Watermark PDF",
+    "Add a text or image watermark to a PDF",
+    "Place a name, logo or stamp on one page or every page.",
+    "Enter the text or choose a logo. Adjust the opacity and angle so the document stays readable. Tap the preview to move the mark.",
+    "Watermarks can be edited. To hide confidential text, use Redact PDF.",
+  ],
+  [
+    "fill-pdf",
+    "Fill PDF",
+    "Fill PDF forms online and add text or checkmarks",
+    "Complete form fields or type directly on a scanned page.",
+    "Fill supported fields in the form panel. For a flat form, choose text, a date or a checkmark and tap the page to place each entry.",
+    "Field values stay editable. Added marks are part of the page. Check the saved copy in your PDF reader.",
+  ],
+  [
+    "kyc-watermark",
+    "KYC watermark",
+    "Add a purpose and date watermark to a KYC PDF",
+    "Label a document copy for a specific recipient and purpose.",
+    "Enter the organisation, purpose and date. Review the mark on every page, keeping faces, numbers and QR codes readable.",
+    "A watermark labels the intended use of a copy. It cannot prevent editing or reuse.",
+  ],
+  [
+    "redact-pdf",
+    "Redact PDF",
+    "Permanently redact text and images in a PDF",
+    "Cover private details and save a new image-only PDF.",
+    "Drag a rectangle over each detail to remove. Leave a little space around the text. Check every page and undo mistakes before exporting.",
+    "The new PDF contains only rendered page images. Text selection, links, form fields and original file metadata are lost. Review the result before sharing.",
+  ],
+  [
+    "pdf-size-checker",
+    "PDF size checker",
+    "Check PDF file size, page count and dimensions",
+    "Compare a PDF with your form's upload requirements.",
+    "Enter the maximum KB and page count. Select a paper size to check every page or inspect the dimensions without a limit.",
+    "One KB is 1,000 bytes. Standard paper sizes allow a 1 mm tolerance in either orientation. Other portal rules may still apply.",
+  ],
+  [
+    "extract-text-from-pdf",
+    "Extract PDF text",
+    "Extract text from PDF and download a TXT file",
+    "Copy selectable text or save a UTF-8 text file.",
+    "Choose a page range or leave it blank for all pages. Review the text, then copy it or download a TXT file.",
+    "Scanned images need OCR. Reading order and spacing can vary in columns, tables and documents with unusual fonts.",
+  ],
+];
+export const pdfTools = [...original, ...editors].map(
+  ([slug, name, title, description, guide, note], i) => ({
+    slug,
+    name,
+    title,
+    description,
+    guide,
+    note,
+    group: "PDF",
+    icon: 15 + i,
+    editor: i >= original.length,
+  }),
+);

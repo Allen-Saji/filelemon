@@ -1,0 +1,373 @@
+---
+import Hills from "./Hills.astro";
+import { papers } from "../tools/paper/geometry";
+const { tool } = Astro.props;
+const resize = tool === "resize-pdf",
+  check = tool === "pdf-size-checker",
+  protect = tool === "protect-pdf",
+  unlock = tool === "unlock-pdf",
+  sign = tool === "sign-pdf",
+  fill = tool === "fill-pdf",
+  kyc = tool === "kyc-watermark",
+  water = tool === "watermark-pdf",
+  redact = tool === "redact-pdf",
+  text = tool === "extract-text-from-pdf";
+const action: Record<string, string> = {
+  "resize-pdf": "Resize PDF",
+  "protect-pdf": "Protect PDF",
+  "unlock-pdf": "Unlock PDF",
+  "sign-pdf": "Sign PDF",
+  "fill-pdf": "Save filled PDF",
+  "watermark-pdf": "Apply watermark",
+  "kyc-watermark": "Apply KYC watermark",
+  "redact-pdf": "Create redacted copy",
+  "extract-text-from-pdf": "Extract text",
+  "pdf-size-checker": "Check PDF",
+};
+---
+
+<form id="studio" class="pdf paper" data-paper={tool} autocomplete="off">
+  <section class="pane workspace-page">
+    <label class="pick">
+      <Hills />
+      <input type="file" id="source" accept="application/pdf,.pdf" />
+      <strong>Choose PDF</strong>
+      <span>or drop a PDF here</span>
+    </label>
+    <p id="details">
+      One PDF up to 50 MB{protect || unlock ? "" : " and 100 pages"}.
+    </p>
+    <div id="file-info" hidden>
+      <strong id="summary"></strong>
+      <button type="button" id="replace">
+        Replace
+      </button>
+      <button type="button" id="clear">
+        Clear
+      </button>
+    </div>
+    <div id="reader" hidden>
+      <div class="quick">
+        <button id="back" type="button">
+          Previous
+        </button>
+        <span id="counter"></span>
+        <button id="forward" type="button">
+          Next
+        </button>
+      </div>
+      {redact && (
+        <p>Drag a box over each detail. Leave a margin around the text.</p>
+      )}
+      {fill && <p>Tap the page to add the selected entry.</p>}
+      {(sign || water || kyc) && <p>Tap the page to position your mark.</p>}
+      {(redact || fill) && (
+        <button id="zoom" type="button">
+          Zoom in
+        </button>
+      )}
+      <div id="viewport">
+        <canvas id="view" aria-label="PDF page preview"></canvas>
+      </div>
+      {(fill || redact) && (
+        <div class="quick">
+          <button id="undo" type="button">
+            Undo on page
+          </button>
+          <span id="count"></span>
+        </div>
+      )}
+    </div>
+    {check && <div id="dimensions"></div>}
+    {text && (
+      <div id="result" hidden>
+        <label>
+          Extracted text<textarea id="plain" readonly rows="12"></textarea>
+        </label>
+        <button id="copy" type="button">
+          Copy text
+        </button>
+      </div>
+    )}
+  </section>
+  <section class="pane settings">
+    <h2>
+      {resize
+        ? "Paper size"
+        : protect
+          ? "New password"
+          : unlock
+            ? "Current password"
+            : check
+              ? "Upload limits"
+              : text
+                ? "Pages to read"
+                : redact
+                  ? "Redaction"
+                  : fill
+                    ? "Form entries"
+                    : sign
+                      ? "Signature"
+                      : "Watermark"}
+    </h2>
+    {(protect || unlock) && (
+      <>
+        <label>
+          {protect ? "Password (at least 8 characters)" : "PDF password"}
+          <input
+            type="password"
+            id="password"
+            autocomplete={protect ? "new-password" : "off"}
+            required
+            minlength={protect ? 8 : 1}
+          />
+        </label>
+        {protect && (
+          <label>
+            Confirm password
+            <input
+              type="password"
+              autocomplete="new-password"
+              id="confirm"
+              required
+            />
+          </label>
+        )}
+        <p class="note">
+          {protect
+            ? "Keep a safe copy of the password. You will need it to open the PDF."
+            : "Use the password that opens this document. Only unlock files you have permission to edit."}
+        </p>
+      </>
+    )}
+    {check && (
+      <div class="pair">
+        <label>
+          Max KB
+          <input id="max-kb" min="1" type="number" placeholder="Any" />
+        </label>
+        <label>
+          Max pages
+          <input id="max-pages" type="number" min="1" placeholder="Any" />
+        </label>
+      </div>
+    )}
+    {(resize || check) && (
+      <label>
+        Paper
+        <select id="paper">
+          {check && <option value="">Any size</option>}
+          {Object.keys(papers).map((k) => (
+            <option>{k}</option>
+          ))}
+          {resize && <option>Custom</option>}
+        </select>
+      </label>
+    )}
+    {resize && (
+      <>
+        <div class="pair" id="custom" hidden>
+          <label>
+            Width (mm)
+            <input
+              id="w"
+              type="number"
+              value="210"
+              step="0.1"
+              min="10"
+              max="1500"
+              required
+            />
+          </label>
+          <label>
+            Height (mm)
+            <input
+              id="h"
+              type="number"
+              value="297"
+              step="0.1"
+              min="10"
+              max="1500"
+              required
+            />
+          </label>
+        </div>
+        <label>
+          Orientation
+          <select id="orientation">
+            <option>Portrait</option>
+            <option>Landscape</option>
+            <option>Match original</option>
+          </select>
+        </label>
+        <p>
+          Each page is centred with its proportions intact. Form fields and
+          annotations are omitted.
+        </p>
+      </>
+    )}
+    {text && (
+      <label>
+        Page numbers or ranges
+        <input type="text" id="range" maxlength="500" placeholder="All pages" />
+        Example: 1, 3-5
+      </label>
+    )}
+    {sign && (
+      <>
+        <label>
+          Signature style
+          <select id="style">
+            <option>Draw</option>
+            <option>Type</option>
+            <option>Upload</option>
+          </select>
+        </label>
+        <div id="draw">
+          <canvas
+            id="ink"
+            width="800"
+            height="250"
+            aria-label="Draw your signature"
+          ></canvas>
+          <button id="erase" type="button">
+            Clear signature
+          </button>
+        </div>
+        <label id="typed" hidden>
+          Your name
+          <input id="name" maxlength="70" />
+        </label>
+      </>
+    )}
+    {water && (
+      <label>
+        Watermark type
+        <select id="style">
+          <option>Text</option>
+          <option>Upload</option>
+        </select>
+      </label>
+    )}
+    {(sign || water) && (
+      <label id="upload" hidden>
+        Image (JPG, PNG or WebP)
+        <input
+          type="file"
+          id="image"
+          accept="image/jpeg,image/png,image/webp"
+        />
+      </label>
+    )}
+    {water && (
+      <label id="wording">
+        Text
+        <input id="words" value="COPY" maxlength="100" />
+      </label>
+    )}
+    {kyc && (
+      <>
+        <label>
+          Recipient
+          <input
+            id="recipient"
+            required
+            maxlength="55"
+            placeholder="Organisation name"
+          />
+        </label>
+        <label>
+          Purpose
+          <input
+            id="purpose"
+            maxlength="60"
+            required
+            value="KYC verification"
+          />
+        </label>
+        <label>
+          Date
+          <input type="date" id="date" required />
+        </label>
+      </>
+    )}
+    {fill && (
+      <>
+        <div id="fields"></div>
+        <label>
+          Place on the page
+          <select id="entry">
+            <option>Text</option>
+            <option>Date</option>
+            <option>Checkmark</option>
+          </select>
+        </label>
+        <label id="free">
+          Text to add
+          <input id="value" maxlength="120" />
+        </label>
+        <label id="when" hidden>
+          Date
+          <input type="date" id="date" />
+        </label>
+        <label>
+          Text size
+          <input type="range" id="font" min="8" max="36" value="14" />
+        </label>
+        <p>
+          Choose an entry, then tap the page to place it. Existing form field
+          changes appear in the saved file.
+        </p>
+      </>
+    )}
+    {(water || kyc || sign) && (
+      <>
+        <label class="check">
+          <input type="checkbox" id="every" checked={!sign} /> Apply to every
+          page
+        </label>
+        {[
+          ["size", "Size", 5, 95, sign ? 28 : 65],
+          ["x", "Horizontal", 0, 100, sign ? 85 : 50],
+          ["y", "Vertical", 0, 100, sign ? 90 : 50],
+          ...(!sign
+            ? [
+                ["angle", "Angle", -90, 90, -30],
+                ["opacity", "Opacity", 5, 100, 35],
+              ]
+            : []),
+        ].map(([id, label, min, max, v]) => (
+          <label>
+            {label}
+            <input id={String(id)} type="range" min={min} max={max} value={v} />
+          </label>
+        ))}
+      </>
+    )}
+    {redact && (
+      <>
+        <p>
+          The download contains only page images. Check every black box before
+          sharing.
+        </p>
+        <label class="check">
+          <input type="checkbox" id="review" required /> I checked every page
+          and understand that selectable text and interactive fields will be
+          removed.
+        </label>
+      </>
+    )}
+    {!(text || check || unlock) && (
+      <p class="note">
+        Keep the original. Changes can invalidate digital signatures.
+      </p>
+    )}
+    <button id="run" class="primary" disabled>
+      {action[tool]}
+    </button>
+    <div id="feedback" role="status" aria-live="polite"></div>
+    <a id="save" class="primary" hidden download>
+      Download PDF
+    </a>
+  </section>
+</form>

@@ -67,7 +67,7 @@ test("PDF filter, static tool links and lazy loading", async ({ page }) => {
   await page.goto("/resize-image/");
   await page.goto("/");
   await page.getByRole("button", { name: "PDF", exact: true }).click();
-  await expect(page.locator(".card:visible")).toHaveCount(8);
+  await expect(page.locator(".card:visible")).toHaveCount(pdfTools.length);
   for (const t of pdfTools)
     await expect(page.locator('a.card[href="/' + t.slug + '/"]')).toBeVisible();
   for (const [term, path] of [
@@ -275,10 +275,10 @@ test("PDF pages expose distinct metadata, working static links and no dependency
         .getAttribute("content");
       expect(description).toBeTruthy();
       descriptions.add(description!);
-      await expect(page.locator(".links a")).toHaveCount(7);
+      await expect(page.locator(".links a")).toHaveCount(pdfTools.length-1);
       await expect(page.locator(".help")).toContainText(t.guide);
     }
-    expect(descriptions.size).toBe(8);
+    expect(descriptions.size).toBe(pdfTools.length);
   } finally {
     await context.close();
   }

@@ -6,6 +6,16 @@ import Icon from "../components/Icon.astro";
 import { catalog as images } from "../tools/studio/catalog";
 import { pdfTools } from "../tools/pdf/catalog";
 const catalog = [...images, ...pdfTools];
+const aliases: Record<string, string> = {
+  "extract-text-from-pdf": "pdf to txt copy text",
+  "redact-pdf": "black out hide confidential",
+  "protect-pdf": "encrypt lock password",
+  "unlock-pdf": "decrypt password remover",
+  "resize-pdf": "paper size dimensions",
+  "organize-pdf": "remove duplicate rearrange",
+  "compress-pdf": "1 MB",
+  "self-attest-pdf": "self attestation sign",
+};
 ---
 
 <!doctype html>
@@ -56,18 +66,9 @@ const catalog = [...images, ...pdfTools];
             class="card"
             href={`/${t.slug}/`}
             data-group={t.group}
-            data-query={[
-              t.title,
-              t.guide,
-              t.slug,
-              t.slug === "organize-pdf"
-                ? "remove duplicate rearrange"
-                : t.slug === "compress-pdf"
-                  ? "1 MB"
-                  : t.slug === "self-attest-pdf"
-                    ? "self attestation sign"
-                    : "",
-            ].join(" ")}
+            data-query={[t.title, t.guide, t.slug, aliases[t.slug] || ""].join(
+              " ",
+            )}
           >
             <Icon icon={t.icon} />
             <h2>{t.name}</h2>
