@@ -3,7 +3,9 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Orchard from "../components/Orchard.astro";
 import Icon from "../components/Icon.astro";
-import { catalog } from "../tools/studio/catalog";
+import { catalog as images } from "../tools/studio/catalog";
+import { pdfTools } from "../tools/pdf/catalog";
+const catalog = [...images, ...pdfTools];
 ---
 
 <!doctype html>
@@ -11,10 +13,10 @@ import { catalog } from "../tools/studio/catalog";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Free image, passport photo and signature tools | FileLemon</title>
+    <title>Free PDF, image and signature tools | FileLemon</title>
     <meta
       name="description"
-      content="Resize photos in KB or pixels, prepare signatures, change DPI and print passport photos. Free tools that process images on your device."
+      content="Merge, compress and split PDFs, convert JPGs, resize photos and prepare signatures. Free tools that process files on your device."
     />
     <link rel="canonical" href={Astro.site} />
     <link rel="icon" href="/lemon.svg" />
@@ -25,24 +27,26 @@ import { catalog } from "../tools/studio/catalog";
       <section class="banner">
         <Orchard />
         <div>
-          <h1>Image toolbox</h1>
-          <p>Get photos and signatures ready for your forms.</p>
+          <h1>File toolbox</h1>
+          <p>Prepare PDFs, photos and signatures for forms.</p>
           <label class="search">
             <span aria-hidden="true"></span>
             <input
               id="query"
               type="search"
               aria-label="Search tools"
-              placeholder="Search tools, e.g. 20 KB"
+              placeholder="Search tools, e.g. merge PDF"
             />
           </label>
         </div>
       </section>
       <div id="tools">
         <div class="filters">
-          {["All tools", "Images", "Photos", "Signatures"].map((label, i) => (
-            <button aria-pressed={i === 0}>{label}</button>
-          ))}
+          {["All tools", "PDF", "Images", "Photos", "Signatures"].map(
+            (label, i) => (
+              <button aria-pressed={i === 0}>{label}</button>
+            ),
+          )}
         </div>
         <output>{catalog.length} tools</output>
       </div>
@@ -52,7 +56,18 @@ import { catalog } from "../tools/studio/catalog";
             class="card"
             href={`/${t.slug}/`}
             data-group={t.group}
-            data-query={[t.title, t.guide, t.slug].join(" ")}
+            data-query={[
+              t.title,
+              t.guide,
+              t.slug,
+              t.slug === "organize-pdf"
+                ? "remove duplicate rearrange"
+                : t.slug === "compress-pdf"
+                  ? "1 MB"
+                  : t.slug === "self-attest-pdf"
+                    ? "self attestation sign"
+                    : "",
+            ].join(" ")}
           >
             <Icon icon={t.icon} />
             <h2>{t.name}</h2>
@@ -62,7 +77,7 @@ import { catalog } from "../tools/studio/catalog";
         ))}
       </section>
       <p id="empty" hidden>
-        No matching tools. Try "photo", "JPG" or "signature".
+        No matching tools. Try "PDF", "JPG" or "signature".
       </p>
     </main>
     <Footer />
@@ -74,13 +89,20 @@ import { catalog } from "../tools/studio/catalog";
         const group = document.querySelector(
           '[aria-pressed="true"]',
         )!.textContent;
-        const words = query.value
+        const phrase = query.value
           .toLowerCase()
-          .replace(/(\d)(kb|mm|dpi)/g, "$1 $2")
+          .replace(/(\d)(kb|mb|mm|dpi)/g, "$1 $2")
           .replace(/\b(resize|remove|convert)r\b/g, "$1")
           .replace(/\bcompressor\b/g, "compress")
           .replace(/\bbulk\b/g, "batch")
           .replace(/\bjpeg\b/g, "jpg")
+          .replace(/\bpdfs\b/g, "pdf");
+        const conversion = /\bpdf\s+to\s+(jpg|image|photo)\b/.test(phrase)
+          ? "/pdf-to-jpg/"
+          : /\b(jpg|png|image|photo|webp)\s+to\s+pdf\b/.test(phrase)
+            ? "/jpg-to-pdf/"
+            : "";
+        const words = phrase
           .split(/\W+/)
           .filter((w) => !["to", "in", "a", "how", "my", "an"].includes(w));
         let n = 0;
@@ -92,13 +114,15 @@ import { catalog } from "../tools/studio/catalog";
           ).toLowerCase();
           card.hidden =
             (group !== "All tools" && card.dataset.group !== group) ||
-            !words.every(
-              (w) =>
-                content.includes(w) ||
-                (w === "image" && content.includes("photo")) ||
-                (w === "photo" && content.includes("image")) ||
-                (w === "resize" && content.includes("compress")),
-            );
+            (conversion
+              ? card.getAttribute("href") !== conversion
+              : !words.every(
+                  (w) =>
+                    content.includes(w) ||
+                    (w === "image" && content.includes("photo")) ||
+                    (w === "photo" && content.includes("image")) ||
+                    (w === "resize" && content.includes("compress")),
+                ));
           if (!card.hidden) n++;
         }
         document.querySelector("output")!.value =
@@ -117,3 +141,19 @@ import { catalog } from "../tools/studio/catalog";
     </script>
   </body>
 </html>
+
+<style>
+  @media (max-width: 520px) {
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      width: 100%;
+    }
+    .filters button {
+      grid-column: span 2;
+    }
+    .filters button:nth-last-child(-n + 2) {
+      grid-column: span 3;
+    }
+  }
+</style>

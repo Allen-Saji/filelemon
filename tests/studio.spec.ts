@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { catalog } from "../src/tools/studio/catalog";
+import { catalog as images } from "../src/tools/studio/catalog";
+import {pdfTools} from "../src/tools/pdf/catalog";
+const catalog=[...images,...pdfTools];
 import { unzipSync } from "fflate";
 
 test("directory search and categories link directly to each tool", async ({
@@ -46,7 +48,7 @@ test("every tool has a unique static landing page and canonical", async ({
   expect(titles.size).toBe(catalog.length + 1);
 });
 
-for (const t of catalog.slice(1))
+for (const t of images.slice(1))
   test(t.slug + " exports a readable result", async ({ page }) => {
     await page.goto("/" + t.slug + "/");
     const src = await page.evaluate(() => {

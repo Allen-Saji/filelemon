@@ -1,8 +1,17 @@
 # [![FileLemon](docs/orchard.svg)](https://filelemon.com/)
 
-Prepare photos and signatures for online forms. FileLemon edits images in your browser, so your files stay on your device. All 15 tools are free to use without an account.
+Prepare PDFs, photos and signatures for online forms. Your files stay in your browser. All 23 tools are free to use without an account.
 
 **[Open FileLemon](https://filelemon.com/)**
+
+## <img src="docs/pen.svg" width="28" height="28" alt=""> Prepare a PDF
+
+- [Compress a PDF](https://filelemon.com/compress-pdf/) to a file limit. If you allow scan mode, check the result carefully. It turns text into pictures.
+- [Combine photos into a PDF](https://filelemon.com/jpg-to-pdf/) or [save PDF pages as JPGs](https://filelemon.com/pdf-to-jpg/).
+- [Merge PDFs](https://filelemon.com/merge-pdf/), [extract pages](https://filelemon.com/split-pdf/) or [reorder, rotate and remove pages](https://filelemon.com/organize-pdf/).
+- [Put both sides of an ID on A4](https://filelemon.com/id-card-to-pdf/) or [self-attest a copy](https://filelemon.com/self-attest-pdf/) with a visible signature and date.
+
+Keep your original. Editing a PDF can invalidate a digital signature. Self-attestation adds a visible mark only.
 
 ## <img src="docs/resize.svg" width="28" height="28" alt=""> Meet a file limit
 
@@ -36,10 +45,11 @@ For paper copies, [make an A4 or 4x6 print sheet](https://filelemon.com/photo-sh
 <details>
 <summary><strong>File limits and privacy</strong></summary>
 
+- PDF tools support up to 100 pages and 50 MB of input in total. Use unlocked PDFs.
 - Each image can be up to 50 MB and 16 megapixels, with neither side over 8,192 pixels.
 - FileLemon counts 1 KB as 1,000 bytes. Optional JPG padding adds bytes without improving image quality.
 - The compressor can return the original JPG or PNG if it already fits. That file keeps any embedded information, including location.
-- The compressor counts anonymous actions such as download clicks. It sends no images or filenames.
+- The image compressor counts anonymous actions such as download clicks. It sends no images or filenames.
 
 </details>
 
