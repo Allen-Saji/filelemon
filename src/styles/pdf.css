@@ -1,0 +1,134 @@
+.pdf #items {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  max-height: 580px;
+  overflow: auto;
+  padding: 3px;
+}
+.pdf #items:empty {
+  display: none;
+}
+.pdf .tile {
+  border: var(--line);
+  background: #f4f8ed;
+  padding: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  align-content: start;
+  cursor: grab;
+  min-width: 0;
+}
+.pdf .tile:nth-child(even) {
+  background: #eef8ff;
+}
+.pdf .tile canvas {
+  max-width: 100%;
+  height: 125px;
+  object-fit: contain;
+  filter: drop-shadow(2px 3px #23313444);
+}
+.pdf .tile strong {
+  font-size: 15px;
+  text-align: center;
+}
+.pdf .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.pdf button:not(.primary) {
+  background: #fffef6;
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1.5px solid;
+  border-radius: 3px;
+  box-shadow: 1px 2px var(--ink);
+  font-weight: 550;
+}
+.pdf button:not(.primary):enabled:hover,
+.pdf .quick button[aria-pressed="true"] {
+  background: var(--lemon);
+}
+.pdf button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pdf .note {
+  border-left: 4px solid #e29e42;
+  padding: 8px 12px;
+  background: #fff3dc;
+}
+.pdf #layout {
+  max-width: 100%;
+  width: auto;
+  max-height: 65vh;
+  margin: auto;
+  border: var(--line);
+  box-shadow: var(--shadow);
+}
+.pdf #summary {
+  font-weight: 650;
+}
+.pdf .tile.over,
+.pdf .pick.over {
+  outline: 3px dashed #1f7654;
+  outline-offset: -5px;
+}
+.pdf .check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pdf .check input {
+  flex-shrink: 0;
+}
+.pdf #signature {
+  font-size: 15px;
+}
+.pdf #clear {
+  justify-self: start;
+}
+@media (max-width: 740px) {
+  .pdf #items {
+    max-height: 390px;
+  }
+  .pdf #layout {
+    max-height: 40vh;
+  }
+  .pdf .tile canvas {
+    height: 92px;
+  }
+}
+.pdf .tile.single {
+  cursor: default;
+}
+.pdf .tile.single canvas {
+  height: auto;
+  max-height: 380px;
+}
+.pdf #browse {
+  align-items: center;
+  justify-content: center;
+}
+.pdf .tile:not([draggable]) {
+  cursor: default;
+}
+#mobile-preview:empty {
+  display: none;
+}
+@media (max-width: 740px) {
+  .pdf #mobile-preview:not(:empty) {
+    position: sticky;
+    top: 4px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .pdf #mobile-preview canvas {
+    display: block;
+    max-height: min(31vh, 240px);
+    background: white;
+  }
+}
