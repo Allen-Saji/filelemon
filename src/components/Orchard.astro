@@ -1,0 +1,87 @@
+<svg
+  class="scene"
+  viewBox="0 0 400 100"
+  preserveAspectRatio="xMaxYMax meet"
+  aria-hidden="true"
+  shape-rendering="crispEdges"
+>
+  <defs>
+    <g id="cloud">
+      <path fill="#fffef0" d="M0 12v-3h4V6h6V2h4V0h9v3h4v4h6v2h4v3z" />
+      <path fill="#d0f1f6" d="M2 12h33v2H2z" />
+    </g>
+    <g id="tree">
+      <path fill="#654032" d="M-3 0v-20h6V0z" />
+      <path fill="#ca8343" d="M-2 -1v-14h2v14z" />
+      <path
+        fill="#234538"
+        d="M-17 -15v-13h3v-7h5v-4H7v3h6v5h4v14h-4v4H6v2H-9v-2h-5v-2z"
+      />
+      <path
+        fill="#37934e"
+        d="M-15 -17v-11h3v-6h5v-3H6v3h5v5h4v11h-5v3H4v2H-7v-2h-5v-2z"
+      />
+      <path
+        fill="#83c83f"
+        d="M-15 -20v-8h3v-6h5v-3H6v4h4v6H6v4H1v-2h-5v5h-5v-2h-3v2z"
+      />
+      <path fill="#cae74a" d="M-12 -28v-5h6v-3h6v3h-5v3h-4v2z" />
+      {[
+        [-10, -27],
+        [5, -32],
+        [8, -22],
+        [-4, -20],
+      ].map(([x, y]) => (
+        <g transform={`translate(${x} ${y})`}>
+          <path fill="#ffac16" d="M0 0h4v4H0z" />
+          <path fill="#fff143" d="M0 0h3v3H0z" />
+        </g>
+      ))}
+    </g>
+    <g id="flower">
+      <path fill="#28754c" d="M0 0v-6h1v3h2v1H1v2z" />
+      <path fill="#fff" d="M-2 -6h5v2h-5zM0 -8h2v6H0z" />
+      <path fill="#ff9834" d="M0 -6h2v2H0z" />
+    </g>
+  </defs>
+  <use href="#cloud" x="196" y="18" />
+  <use href="#cloud" x="288" y="7" />
+  <use href="#cloud" x="368" y="26" />
+  <path
+    fill="#8cdaca"
+    d="M98 93v-5h51v-5h30v-4h10v-5h8v-4h8v-5h6v-4h8v-4h19v5h9v6h10v6h28v-8h23v-9h11v-6h9v-5h18v3h10v6h10v8h34v37z"
+  />
+  <path
+    fill="#62bd91"
+    d="M146 94v-5h40v-5h24v-4h17v-6h11v-6h10v-6h15v-5h19v5h8v5h9v6h35v-6h27v-6h39v39z"
+  />
+  <use href="#tree" transform="translate(252 87) scale(.78)" />
+  <use href="#tree" transform="translate(382 86) scale(1.55)" />
+  <use href="#tree" transform="translate(220 90) scale(.47)" />
+  <path fill="#9ed54a" d="M0 100v-6h89v-2h90v-3h53v-3h40v-4h75v-2h53v20z" />
+  <path fill="#47853e" d="M0 100v-2h177v-2h49v-2h36v-2h138v8z" />
+  <path
+    fill="#dbef69"
+    d="M0 94h89v-2h90v-3h53v-3h40v-4h75v-2h53v3h-53v2h-75v4h-40v3h-53v3H89v2H0z"
+  />
+  {[188, 199, 231, 239, 267, 351, 363, 390].map((x, i) => (
+    <use href="#flower" x={x} y={i < 4 ? 92 : 89} />
+  ))}
+  <path fill="#3e833c" d="M281 86h59v4h-59z" />
+  <g class="mascot">
+    <path fill="#243434" d="M292 73h8v8h-2v5h-10v-5h4zm25 0h7v8h4v5h-11z" />
+    <image href="/lemon.svg" width="73" height="73" x="271" y="11" />
+  </g>
+  {[
+    [260, 33],
+    [344, 20],
+    [351, 45],
+    [241, 46],
+  ].map(([x, y]) => (
+    <path
+      transform={`translate(${x} ${y})`}
+      fill="#fffdeb"
+      d="M0 -4h2v3h3v2H2v3H0V1h-3v-2h3z"
+    />
+  ))}
+</svg>

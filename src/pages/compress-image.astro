@@ -1,9 +1,11 @@
 ---
 import "../styles/site.css";
-import { Image, getImage } from "astro:assets";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { getImage } from "astro:assets";
 import lemonPrints from "../../public/lemon-prints.webp";
 const canonical = new URL("/compress-image/", Astro.site);
-const title = "Image compressor for 20 KB, 50 KB or 100 KB | FileLemon";
+const title = "Resize image in KB - Compress to 20, 50 or 100 KB | FileLemon";
 const description = "Compress an image to 20 KB, 50 KB, 100 KB or a custom limit for free. Preview and download it in your browser. Your photo stays on your device.";
 const shareImage = await getImage({ src: lemonPrints, format: "jpeg", width: 720 });
 const shareUrl = new URL(shareImage.src, Astro.site);
@@ -40,15 +42,12 @@ const application = {
   <link rel="icon" href="/lemon.svg" type="image/svg+xml" />
 </head>
 <body>
-  <header class="mast">
-    <a class="brand" href="/compress-image/" aria-label="FileLemon home"><img src="/lemon.svg" width="38" height="38" alt="" />filelemon</a>
-    <a href="#how">How it works</a>
-  </header>
+  <Header/>
   <main>
     <section class="workspace" aria-labelledby="title">
       <div class="intro">
         <h1 id="title">Compress <em>an image.</em></h1>
-        <p>Make a photo small enough for your form.</p>
+        <p>Resize an image in KB for your form.</p>
       </div>
       <div class="tool">
         <noscript>Enable JavaScript to compress your image on this device.</noscript>
@@ -95,10 +94,11 @@ const application = {
         <p class="privacy"><svg width="16" height="20" viewBox="0 0 18 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="9" width="14" height="11" rx="2"/><path d="M5 9V6a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Your image stays on this device.</p>
       </div>
       <figure>
-        <Image src={lemonPrints} widths={[220, 440, 600]} sizes="(max-width: 740px) min(54vw, 220px), 300px" format="webp" loading="eager" alt="" />
-        <figcaption>Example: 3.2 MB to 48 KB</figcaption>
+        <img src="/lemon.svg" width="175" height="175" alt=""/>
+
       </figure>
     </section>
+    <div class="links"><a href="/resize-image/">Resize in pixels</a><a href="/compress-image-kb-range/">Set a KB range</a><a href="/resize-signature/">Resize signature</a></div>
     <section id="how">
       <h2>How it works</h2>
       <div class="answers">
@@ -109,7 +109,7 @@ const application = {
         <details><summary>Where does my image go?</summary><p>It stays in your browser. Your device processes the file locally. JPG and PNG work offline after the page loads. Additional formats may first need to download a decoder from this site. Online, FileLemon counts visits and actions such as compressions, errors and download clicks. These counters receive no image data or filenames.</p></details>
       </div>
     </section>
-  </main>
+  </main><Footer/>
   <script>
     import "../tools/compress-image/controller";
   </script>

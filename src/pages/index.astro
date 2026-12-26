@@ -1,3 +1,119 @@
 ---
-return Astro.redirect("/compress-image/", 301);
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Orchard from "../components/Orchard.astro";
+import Icon from "../components/Icon.astro";
+import { catalog } from "../tools/studio/catalog";
 ---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Free image, passport photo and signature tools | FileLemon</title>
+    <meta
+      name="description"
+      content="Resize photos in KB or pixels, prepare signatures, change DPI and print passport photos. Free tools that process images on your device."
+    />
+    <link rel="canonical" href={Astro.site} />
+    <link rel="icon" href="/lemon.svg" />
+  </head>
+  <body>
+    <Header />
+    <main class="directory">
+      <section class="banner">
+        <Orchard />
+        <div>
+          <h1>Image toolbox</h1>
+          <p>Get photos and signatures ready for your forms.</p>
+          <label class="search">
+            <span aria-hidden="true"></span>
+            <input
+              id="query"
+              type="search"
+              aria-label="Search tools"
+              placeholder="Search tools, e.g. 20 KB"
+            />
+          </label>
+        </div>
+      </section>
+      <div id="tools">
+        <div class="filters">
+          {["All tools", "Images", "Photos", "Signatures"].map((label, i) => (
+            <button aria-pressed={i === 0}>{label}</button>
+          ))}
+        </div>
+        <output>{catalog.length} tools</output>
+      </div>
+      <section class="cards">
+        {catalog.map((t) => (
+          <a
+            class="card"
+            href={`/${t.slug}/`}
+            data-group={t.group}
+            data-query={[t.title, t.guide, t.slug].join(" ")}
+          >
+            <Icon icon={t.icon} />
+            <h2>{t.name}</h2>
+            <p>{t.description}</p>
+            <span aria-hidden="true">&#8599;</span>
+          </a>
+        ))}
+      </section>
+      <p id="empty" hidden>
+        No matching tools. Try "photo", "JPG" or "signature".
+      </p>
+    </main>
+    <Footer />
+    <script>
+      const query = document.querySelector<HTMLInputElement>("#query")!;
+      const buttons = document.querySelectorAll(".filters button");
+      const cards = document.querySelectorAll<HTMLElement>(".card");
+      function update() {
+        const group = document.querySelector(
+          '[aria-pressed="true"]',
+        )!.textContent;
+        const words = query.value
+          .toLowerCase()
+          .replace(/(\d)(kb|mm|dpi)/g, "$1 $2")
+          .replace(/\b(resize|remove|convert)r\b/g, "$1")
+          .replace(/\bcompressor\b/g, "compress")
+          .replace(/\bbulk\b/g, "batch")
+          .replace(/\bjpeg\b/g, "jpg")
+          .split(/\W+/)
+          .filter((w) => !["to", "in", "a", "how", "my", "an"].includes(w));
+        let n = 0;
+        for (const card of cards) {
+          const content = (
+            card.textContent +
+            " " +
+            card.dataset.query
+          ).toLowerCase();
+          card.hidden =
+            (group !== "All tools" && card.dataset.group !== group) ||
+            !words.every(
+              (w) =>
+                content.includes(w) ||
+                (w === "image" && content.includes("photo")) ||
+                (w === "photo" && content.includes("image")) ||
+                (w === "resize" && content.includes("compress")),
+            );
+          if (!card.hidden) n++;
+        }
+        document.querySelector("output")!.value =
+          n + " tool" + (n === 1 ? "" : "s");
+        document.getElementById("empty")!.hidden = n !== 0;
+      }
+      buttons.forEach((b) =>
+        b.addEventListener("click", () => {
+          buttons.forEach((btn) =>
+            btn.setAttribute("aria-pressed", String(btn === b)),
+          );
+          update();
+        }),
+      );
+      query.addEventListener("input", update);
+    </script>
+  </body>
+</html>
