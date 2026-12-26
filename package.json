@@ -20,7 +20,9 @@
     "@fontsource/pixelify-sans": "^6.0.0",
     "@imagemagick/magick-wasm": "0.0.46",
     "astro": "7.4.13",
-    "fflate": "^0.8.4"
+    "fflate": "^0.8.4",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
