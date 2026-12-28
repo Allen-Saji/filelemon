@@ -158,3 +158,32 @@ test("mobile size errors recover, presets work and download stays visible under 
   await page.locator("#save").click();
   expect((await download).suggestedFilename()).toBe("passport-photo.jpg");
 });
+
+test("photo sheet downloads retain paper dimensions and 300 DPI on both axes", async ({
+  page,
+}) => {
+  const { readFileSync } = await import("node:fs");
+  await page.goto("/photo-sheet/");
+  await page.locator("#source").setInputFiles("public/lemon-prints.webp");
+  for (const [paper, width, height] of [
+    ["A4", 2480, 3508],
+    ["4x6", 1200, 1800],
+  ] as const) {
+    await page.locator("#paper").selectOption(paper);
+    await expect(page.locator("#save")).toBeHidden();
+    await page.locator("#run").click();
+    const pending = page.waitForEvent("download");
+    await page.locator("#save").click();
+    const jpeg = readFileSync(await (await pending).path());
+    expect(jpeg.toString("ascii", 6, 10)).toBe("JFIF");
+    expect(jpeg[13]).toBe(1); // Dots per inch
+    expect(jpeg.readUInt16BE(14)).toBe(300);
+    expect(jpeg.readUInt16BE(16)).toBe(300);
+    const dimensions = await page.evaluate(async (data) => {
+      const blob = await (await fetch("data:image/jpeg;base64," + data)).blob();
+      const image = await createImageBitmap(blob);
+      return [image.width, image.height];
+    }, jpeg.toString("base64"));
+    expect(dimensions).toEqual([width, height]);
+  }
+});
