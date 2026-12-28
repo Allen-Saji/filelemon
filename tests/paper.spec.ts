@@ -113,7 +113,9 @@ test("resize preserves text, fits rotated pages and accepts custom dimensions", 
 });
 test("draw, type and upload signatures on specific pages", async ({ page }) => {
   await open(page, "sign-pdf");
-  const box = (await page.locator("#ink").boundingBox())!;
+  const ink = page.locator("#ink");
+  await ink.scrollIntoViewIfNeeded();
+  const box = (await ink.boundingBox())!;
   await page.mouse.move(box.x + 12, box.y + 12);
   await page.mouse.down();
   await page.mouse.move(box.x + 80, box.y + 42, { steps: 6 });

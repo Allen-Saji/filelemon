@@ -124,7 +124,12 @@ test("organize pages, including independent duplicate rotations", async ({
   await tiles.first().getByText("Copy").click();
   await tiles.nth(1).getByText("Rotate").click();
   await tiles.nth(2).getByText("Remove").click();
-  await tiles.last().dragTo(tiles.first());
+  if (test.info().project.use.hasTouch) {
+    await tiles.last().getByText("Earlier").tap();
+    await tiles.nth(1).getByText("Earlier").tap();
+  } else {
+    await tiles.last().dragTo(tiles.first());
+  }
   const pages = (await read(page)).getPages();
   expect(pages.map((p) => [p.getWidth(), p.getRotation().angle])).toEqual([
     [400, 0],

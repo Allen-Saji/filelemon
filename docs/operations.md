@@ -28,6 +28,8 @@ Serve only the static output over HTTPS. The included `public/_headers` defines 
 
 Run `npx playwright install chromium` once and then `npm test`. To use an installed Google Chrome, run `CHROME_CHANNEL=chrome npm test`.
 
+Run `MOBILE=1 npm test` for a 360 x 780 touch viewport in Chromium. This checks the mobile layout and page controls. Physical devices still need separate testing.
+
 ## Cloudflare hosting and usage counts
 
 The public site runs on Workers Static Assets at <https://filelemon.com/>. With an authorized Cloudflare CLI session, run `npm run deploy:site` to publish the static build. The canonical origin is https://filelemon.com. The www hostname redirects to the apex.
