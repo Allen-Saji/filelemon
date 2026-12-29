@@ -50,4 +50,3 @@ export const slots = [
     hint: "Use the wording in Annexure III. Write in English in black ink on white paper, without block capitals.",
   },
 ];
-export type Slot = (typeof slots)[number];

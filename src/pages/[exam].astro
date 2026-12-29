@@ -1,0 +1,8 @@
+---
+import Checker from "../components/Checker.astro";
+import { presets } from "../tools/checker/presets";
+export function getStaticPaths() {
+  return presets.map(preset => ({ params: { exam: preset.slug }, props: { preset } }));
+}
+---
+<Checker preset={Astro.props.preset} />

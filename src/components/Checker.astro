@@ -3,9 +3,10 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Icon from "../components/Icon.astro";
 import { checker } from "../tools/catalog";
-import { ibps } from "../tools/checker/ibps";
-const { preset = false } = Astro.props;
-const tool = preset ? ibps : checker;
+import { presets, type Preset } from "../tools/checker/presets";
+interface Props { preset?: Preset }
+const { preset } = Astro.props;
+const tool = preset ?? checker;
 ---
 <!doctype html>
 <html lang="en">
@@ -22,12 +23,12 @@ const tool = preset ? ibps : checker;
     <main class="editor">
       <div class="title"><Icon icon={tool.icon} /><h1>{tool.name}</h1></div>
       {preset ? <aside>
-        <strong>Archived 2025 notice. Check your cycle before applying.</strong>
-        <p>These four image checks cover JPG format and file size. Pixel sizes are preferred. Scan at 200 DPI or higher. The portal also requires live photo capture. Certificates and other documents are separate.</p>
-        <p><a href={ibps.source}>IBPS Annexure III</a> checked {ibps.verified}. <a href="/application-file-checker/">Use custom requirements</a></p>
+        <strong>{preset.cycle}. Check your cycle before applying.</strong>
+        <p>{preset.instructions}</p>
+        <p><a href={preset.source}>{preset.notice}</a> checked {preset.verified}. <a href="/application-file-checker/">Use custom requirements</a></p>
       </aside> : <div><p>Copy the limits from your form. Leave a field blank to skip it. Each file has its own rules.</p>
-        <a href={'/'+ibps.slug+'/'}>Try the archived IBPS RRB XIV (2025) preset</a></div>}
-      <div id="files" data-preset={preset ? ibps.slug : ""}></div>
+        <nav class="links" aria-label="Exam presets">{presets.map(p => <a href={'/'+p.slug+'/'}>{p.name}</a>)}</nav></div>}
+      <div id="files" data-preset={preset?.slug ?? ""}></div>
       <template id="slot">
         <article>
           <div class="pane settings">
@@ -76,6 +77,11 @@ const tool = preset ? ibps : checker;
         </article>
       </template>
       <button id="add" hidden={preset}>+ Add another file</button>
+      {preset?.extras && <div class="extras">
+        <h2>Additional documents</h2>
+        <p>Add only the documents your application asks for.</p>
+        {preset.extras.map(slot => <button data-extra={slot.name}>+ {slot.title}</button>)}
+      </div>}
       <section class="kit">
         <h2>Download files</h2>
         <p id="progress" role="status"></p>
@@ -93,6 +99,8 @@ const tool = preset ? ibps : checker;
   </body>
 </html>
 <style>
+  .extras { margin-top:24px }
+  .extras button { margin:10px 10px 0 0; max-width:100% }
   aside, .kit { padding:16px; background:#fff8ce; border:var(--line); }
   .pane-fields { display:grid; gap:16px }
   .padding { display:block; margin-top:12px }

@@ -1,13 +1,13 @@
 import { compare, correct, inspect, type Facts, type Rules } from "./check";
 
 import { named, update } from "./kit";
-import { slots, type Slot } from "./ibps";
+import { presets, type Slot } from "./presets";
 
 const list = document.querySelector("#files")!;
 const template = document.querySelector<HTMLTemplateElement>("#slot")!;
 const add = document.querySelector<HTMLButtonElement>("#add")!;
 
-function addFile(slot?: Slot) {
+function addFile(slot?: Slot, extra?: HTMLButtonElement) {
   const root = template.content.firstElementChild!.cloneNode(
     true,
   ) as HTMLElement;
@@ -47,27 +47,55 @@ function addFile(slot?: Slot) {
     rename();
     if (corrected) fix.hidden = true;
   }
+  let suggested = !!slot?.alternatives;
   if (slot) {
     find("h2").textContent = slot.title;
     find(".custom").hidden = true;
     find(".hint").hidden = false;
+    format.value = slot.format ?? "JPG";
+    const dimensions = slot.width
+      ? " Preferred " + slot.width + " x " + slot.height + " px."
+      : "";
+    const label = suggested ? " suggested target" : "";
     find(".hint").textContent =
-      "JPG, " +
+      format.value +
+      label +
+      ", " +
       slot.min +
       " to " +
       slot.max +
-      " KB. Preferred " +
-      slot.width +
-      " x " +
-      slot.height +
-      " px. " +
+      " KB." +
+      dimensions +
+      " " +
       slot.hint;
-    format.value = "JPG";
+    if (suggested)
+      find("small").textContent =
+        "1 KB = 1,000 bytes. Check the portal if your file is outside the suggested range.";
     base.value = slot.name;
     find<HTMLInputElement>("[name=min]").value = String(slot.min);
     find<HTMLInputElement>("[name=max]").value = String(slot.max);
+    if (slot.alternatives) {
+      const range = document.createElement("select");
+      const label = document.createElement("label");
+      label.textContent = "Hand impression size range";
+      const choices = [{ ...slot, label: "Overlap" }, ...slot.alternatives];
+      for (const choice of choices)
+        range.add(
+          new Option(
+            choice.label + " (" + choice.min + " to " + choice.max + " KB)",
+          ),
+        );
+      label.append(range);
+      find(".hint").after(label);
+      range.oninput = () => {
+        const choice = choices[range.selectedIndex];
+        suggested = range.selectedIndex === 0;
+        find<HTMLInputElement>("[name=min]").value = String(choice.min);
+        find<HTMLInputElement>("[name=max]").value = String(choice.max);
+      };
+    }
     picker.setAttribute("aria-label", "Choose " + slot.title);
-    find(".remove").textContent = "Clear file";
+    find(".remove").textContent = extra ? "Remove document" : "Clear file";
   }
   let facts: Facts | undefined;
   let job = new AbortController();
@@ -137,7 +165,11 @@ function addFile(slot?: Slot) {
       const li = document.createElement("li");
       const prefix =
         row.ok === undefined ? "" : row.ok ? "Pass - " : "Check - ";
-      li.textContent = prefix + row.text;
+      li.textContent =
+        prefix +
+        (suggested && row.text.startsWith("Size:")
+          ? row.text.replace("(required ", "(suggested ")
+          : row.text);
       if (row.ok === false) li.className = "fail";
       find("ul").append(li);
     }
@@ -147,7 +179,11 @@ function addFile(slot?: Slot) {
     if (!failed) {
       publish(file, facts.format);
       return message(
-        slot ? "Format and size match" : "Matches all entered requirements",
+        suggested
+          ? "Matches the suggested target"
+          : slot
+            ? "Format and size match"
+            : "Matches all entered requirements",
         "pass",
       );
     }
@@ -180,9 +216,9 @@ function addFile(slot?: Slot) {
         void makeCopy(
           file,
           slot ? { ...rules, width: slot.width, height: slot.height } : rules,
-          slot ? 200 : dpi,
+          slot?.width ? 200 : dpi,
         );
-      if (slot)
+      if (slot?.width)
         find(".repair p").textContent =
           "Fit to the preferred dimensions at 200 DPI with white margins.";
     }
@@ -263,6 +299,13 @@ function addFile(slot?: Slot) {
   find(".remove").onclick = () => {
     job.abort();
     clearResult();
+    if (extra) {
+      root.remove();
+      update(root);
+      extra.hidden = false;
+      extra.focus();
+      return;
+    }
     if (slot) {
       picker.value = "";
       picker.dispatchEvent(new Event("change"));
@@ -275,9 +318,21 @@ function addFile(slot?: Slot) {
     add.focus();
   };
   refresh();
-  return format;
+  return slot ? picker : format;
 }
 
-if (list.getAttribute("data-preset")) slots.forEach(addFile);
-else addFile();
+const preset = presets.find((p) => p.slug === list.getAttribute("data-preset"));
+if (preset) {
+  for (const slot of preset.files) addFile(slot);
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-extra]",
+  )) {
+    const slot = preset.extras?.find((s) => s.name === button.dataset.extra);
+    if (slot)
+      button.onclick = () => {
+        button.hidden = true;
+        addFile(slot, button).focus();
+      };
+  }
+} else addFile();
 add.onclick = () => addFile().focus();

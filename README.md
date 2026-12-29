@@ -1,6 +1,6 @@
 # [![FileLemon](docs/orchard.svg)](https://filelemon.com/)
 
-Prepare PDFs, photos and signatures for online forms. Your files stay in your browser. All 35 tools are free to use without an account.
+Prepare PDFs, photos and signatures for online forms. Your files stay in your browser. All 38 tools are free to use without an account.
 
 **[Open FileLemon](https://filelemon.com/)**
 
@@ -24,6 +24,7 @@ Keep your original. Editing a PDF can invalidate a digital signature. Self-attes
 ## <img src="docs/resize.svg" width="28" height="28" alt=""> Meet a file limit
 [Check application files](https://filelemon.com/application-file-checker/) against your form. Set separate requirements for each photo, signature or PDF.
 [IBPS RRB XIV (2025)](https://filelemon.com/ibps-rrb-xiv-2025/) checks four images against the archived notice and packages them as separate JPGs in a ZIP.
+Check the 2026 upload rules for [SSC CGL](https://filelemon.com/ssc-cgl-2026/), [JEE Main](https://filelemon.com/jee-main-2026/) and [NEET UG](https://filelemon.com/neet-ug-2026/). Use the notice for your own cycle.
 
 | What the form asks for | Tool |
 | --- | --- |

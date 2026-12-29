@@ -1,4 +1,4 @@
-import { ibps } from "./checker/ibps";
+import { presets } from "./checker/presets";
 import { catalog as images } from "./studio/catalog";
 import { pdfTools } from "./pdf/catalog";
 
@@ -12,4 +12,4 @@ export const checker = {
   guide: "Photo signature document JPG PNG PDF KB dimensions upload requirements",
 };
 
-export const catalog = [...images, ...pdfTools, checker, ibps];
+export const catalog = [...images, ...pdfTools, checker, ...presets];

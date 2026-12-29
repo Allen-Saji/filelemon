@@ -180,3 +180,74 @@ test("custom kit preserves original bytes and invalidates on rule change", async
   await page.locator("[name=max]").fill("0.001");
   await expect(page.locator("#zip")).toBeDisabled();
 });
+
+test("SSC only requests a signature and preserves its dimensions", async ({
+  page,
+}) => {
+  await page.goto("/ssc-cgl-2026/");
+  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("aside")).toContainText("Capture your photo");
+  await page.getByLabel("Choose Signature").setInputFiles(await sample(page));
+  await page.locator("[type=checkbox]").check();
+  await page.locator(".fix").click();
+  await expect(page.locator(".result")).toContainText("320 x 180 px");
+  await expect(page.locator("#zip")).toBeEnabled();
+});
+
+test("JEE validates Class 10 PDF boundaries and optional documents", async ({
+  page,
+}) => {
+  await page.goto("/jee-main-2026/");
+  const cards = page.locator("article");
+  await expect(cards).toHaveCount(3);
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  const bytes = Buffer.from(await doc.save());
+  const file = cards.nth(2).locator("[type=file]");
+  for (const size of [49999, 50000, 300000, 300001]) {
+    await file.setInputFiles({
+      name: "class10.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.concat([bytes, Buffer.alloc(size - bytes.length, 32)]),
+    });
+    await expect(cards.nth(2).locator(".status")).toHaveAttribute(
+      "data-state",
+      size < 50000 || size > 300000 ? "fail" : "pass",
+    );
+  }
+  for (const card of [cards.first(), cards.nth(1)]) {
+    await card.locator("[type=file]").setInputFiles(await sample(page));
+    await card.locator("[type=checkbox]").check();
+    await card.locator(".fix").click();
+  }
+  await file.setInputFiles({
+    name: "class10.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.concat([bytes, Buffer.alloc(51000, 32)]),
+  });
+  await expect(page.locator("#zip")).toBeEnabled();
+  await page.locator('[data-extra="identity"]').click();
+  await expect(page.locator("#zip")).toBeDisabled();
+  await expect(cards).toHaveCount(4);
+  await page.getByText("Remove document").click();
+  await expect(page.locator("#zip")).toBeEnabled();
+});
+
+test("NEET identifies the conflicting ranges and rechecks the selected one", async ({
+  page,
+}) => {
+  await page.goto("/neet-ug-2026/");
+  const cards = page.locator("article");
+  await expect(cards).toHaveCount(6);
+  const hand = cards.nth(2);
+  await hand.locator("[type=file]").setInputFiles(await sample(page));
+  await expect(hand.locator("ul")).toContainText("suggested 50 to 200 KB");
+  await page
+    .getByLabel("Hand impression size range")
+    .selectOption({ index: 1 });
+  await expect(hand.locator("ul")).toContainText("required 10 to 200 KB");
+  await page
+    .getByLabel("Hand impression size range")
+    .selectOption({ index: 2 });
+  await expect(hand.locator("ul")).toContainText("required 50 to 300 KB");
+});
