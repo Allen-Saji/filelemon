@@ -42,7 +42,7 @@ test("checks bytes, fixes a signature, verifies download and invalidates stale r
   await expect(page.locator(".status")).toHaveAttribute("data-state", "pass");
   await page.getByLabel("Max KB").fill("0.001");
   await expect(page.locator(".status")).toHaveAttribute("data-state", "fail");
-  await expect(page.locator(".result a")).toHaveCount(0);
+  await expect(page.locator("article a[download][href]")).toHaveCount(0);
   await expect
     .poll(() =>
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -69,13 +69,11 @@ test("multiple independent rules, inclusive limits and PDF parsing", async ({
   await second.locator("select").selectOption("PDF");
   const doc = await PDFDocument.create();
   doc.addPage();
-  await second
-    .locator("[type=file]")
-    .setInputFiles({
-      name: "copy.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from(await doc.save()),
-    });
+  await second.locator("[type=file]").setInputFiles({
+    name: "copy.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await doc.save()),
+  });
   await expect(second.locator(".status")).toHaveAttribute("data-state", "pass");
   await expect(second.locator("ul")).toContainText("Pages: 1");
   await first.locator("[name=min]").fill("999");
@@ -118,5 +116,67 @@ test("PNG correction sets both density axes and clears on rule changes", async (
     320,
   );
   await page.locator("[name=dpi]").fill("200");
-  await expect(page.locator(".result a")).toHaveCount(0);
+  await expect(page.locator("article a[download][href]")).toHaveCount(0);
+});
+
+import { unzipSync } from "fflate";
+import { readFile } from "node:fs/promises";
+
+test("IBPS kit exports four checked JPGs and rejects stale or duplicate entries", async ({
+  page,
+}) => {
+  await page.goto("/ibps-rrb-xiv-2025/");
+  const cards = page.locator("article");
+  await expect(cards).toHaveCount(4);
+  const file = await sample(page);
+  for (const card of await cards.all()) {
+    await card.locator("[type=file]").setInputFiles(file);
+    await card.locator("[type=checkbox]").check();
+    await card.locator(".fix").click();
+    await expect(card.locator(".result")).toContainText("Copy matches");
+  }
+  const name = cards.first().locator("[name=basename]");
+  await name.fill("signature");
+  await expect(page.locator("#zip")).toBeDisabled();
+  await name.fill("../portrait");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#zip").click(),
+  ]);
+  const files = unzipSync(await readFile(await download.path()));
+  expect(Object.keys(files).sort()).toEqual([
+    "___portrait.jpg",
+    "declaration.jpg",
+    "left-thumb.jpg",
+    "signature.jpg",
+  ]);
+  expect(files["signature.jpg"].length).toBe(10000);
+  for (const bytes of Object.values(files))
+    expect([...bytes.slice(0, 2)]).toEqual([255, 216]);
+  await cards.first().locator(".remove").click();
+  await expect(page.locator("#zip")).toBeDisabled();
+  await expect(page.locator("#progress")).toHaveText("3 of 4 files ready.");
+  await expect(cards).toHaveCount(4);
+});
+
+test("custom kit preserves original bytes and invalidates on rule change", async ({
+  page,
+}) => {
+  await page.goto(route);
+  const file = await sample(page);
+  await page.locator("select").selectOption("PNG");
+  await page.locator("[type=file]").setInputFiles(file);
+  await page.locator("[name=basename]").fill("my-photo");
+  await expect(page.locator("a[download]")).toHaveAttribute(
+    "download",
+    "my-photo.png",
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#zip").click(),
+  ]);
+  const files = unzipSync(await readFile(await download.path()));
+  expect(Buffer.from(files["my-photo.png"])).toEqual(file.buffer);
+  await page.locator("[name=max]").fill("0.001");
+  await expect(page.locator("#zip")).toBeDisabled();
 });

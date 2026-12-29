@@ -109,7 +109,7 @@ export function compare(f: Facts, r: Rules) {
   return rows;
 }
 
-export async function correct(file: File, r: Rules, dpi: number) {
+export async function correct(file: File, r: Rules, dpi: number, pad = false) {
   const image = await createImageBitmap(file);
   try {
     const w =
@@ -137,7 +137,7 @@ export async function correct(file: File, r: Rules, dpi: number) {
       dpi,
       Math.round((r.min ?? 0) * 1000),
       Math.round((r.max ?? Infinity) * 1000),
-      false,
+      pad,
       !r.width && !r.height,
       png,
     );

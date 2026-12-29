@@ -1,0 +1,126 @@
+---
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Icon from "../components/Icon.astro";
+import { checker } from "../tools/catalog";
+import { ibps } from "../tools/checker/ibps";
+const { preset = false } = Astro.props;
+const tool = preset ? ibps : checker;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tool.title} | FileLemon</title>
+    <meta name="description" content={tool.description} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="/lemon.svg" />
+  </head>
+  <body>
+    <Header />
+    <main class="editor">
+      <div class="title"><Icon icon={tool.icon} /><h1>{tool.name}</h1></div>
+      {preset ? <aside>
+        <strong>Archived 2025 notice. Check your cycle before applying.</strong>
+        <p>These four image checks cover JPG format and file size. Pixel sizes are preferred. Scan at 200 DPI or higher. The portal also requires live photo capture. Certificates and other documents are separate.</p>
+        <p><a href={ibps.source}>IBPS Annexure III</a> checked {ibps.verified}. <a href="/application-file-checker/">Use custom requirements</a></p>
+      </aside> : <div><p>Copy the limits from your form. Leave a field blank to skip it. Each file has its own rules.</p>
+        <a href={'/'+ibps.slug+'/'}>Try the archived IBPS RRB XIV (2025) preset</a></div>}
+      <div id="files" data-preset={preset ? ibps.slug : ""}></div>
+      <template id="slot">
+        <article>
+          <div class="pane settings">
+            <h2>Requirements</h2>
+            <p class="hint" hidden></p>
+            <div class="custom pane-fields">
+            <label>Required format
+              <select name="format">
+                <option value="">Any supported format</option>
+                <option>JPG</option><option>PNG</option><option>PDF</option>
+              </select>
+            </label>
+            <div class="pair">
+              <label>Min KB<input type="number" name="min" min="0" step="0.001" /></label>
+              <label>Max KB<input type="number" name="max" min="0.001" step="0.001" /></label>
+            </div>
+            <div class="pair pixels">
+              <label>Width (px)<input type="number" name="width" min="1" /></label>
+              <label>Height (px)<input type="number" name="height" min="1" /></label>
+              <label>DPI<input type="number" name="dpi" min="1" max="65535" /></label>
+            </div>
+            </div>
+            <label>Download name (without extension)<input name="basename" maxlength="80" placeholder="Use original name" /></label>
+            <small>1 KB = 1,000 bytes. Files exactly at either limit pass.</small>
+          </div>
+          <div class="pane">
+            <label class="pick">
+              <strong>Choose file</strong>
+              JPG, PNG or PDF up to 50 MB
+              <input type="file" accept=".jpg,.jpeg,.png,.pdf" aria-label="Choose file" />
+            </label>
+            <b class="filename"></b>
+            <div aria-live="polite">
+              <h2 class="status">Waiting for a file</h2>
+              <ul></ul>
+            </div>
+            <div class="repair" hidden>
+              <p></p>
+              <label class="padding"><input type="checkbox" /> Allow JPG comment padding to meet the minimum. This adds bytes without improving detail.</label>
+              <button class="fix">Create corrected JPG</button>
+              <div class="result" role="status"></div>
+            </div>
+            <div class="links"></div>
+            <button class="remove">Remove file</button>
+          </div>
+        </article>
+      </template>
+      <button id="add" hidden={preset}>+ Add another file</button>
+      <section class="kit">
+        <h2>Download files</h2>
+        <p id="progress" role="status"></p>
+        <button id="zip" disabled>Download ZIP</button>
+        <p>Extract the ZIP before uploading. Review each file for clarity.</p>
+      </section>
+      <section>
+        <h2>What the checker covers</h2>
+        <p>Use still images up to 16 megapixels and 8,192 pixels per side. Dimensions follow the displayed orientation. DPI comes from JPG or PNG metadata. PDFs are checked for format and size only.</p>
+        <p>Review the image, filename and any live capture instructions yourself. Matching these limits cannot guarantee acceptance.</p>
+      </section>
+    </main>
+    <Footer />
+    <script>import "../tools/checker/controller";</script>
+  </body>
+</html>
+<style>
+  aside, .kit { padding:16px; background:#fff8ce; border:var(--line); }
+  .pane-fields { display:grid; gap:16px }
+  .padding { display:block; margin-top:12px }
+  button:disabled { background:#eee; box-shadow:none; cursor:default }
+  article {
+    display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap:24px; margin:24px 0; align-items:start;
+    border-top:var(--line); padding-top:24px;
+  }
+  button {
+    background:var(--lemon); border:var(--line); box-shadow:2px 2px var(--ink);
+    min-height:44px; padding:8px 16px; font-weight:650;
+  }
+  button:hover { background:#ffef99 }
+  article:only-child:not(:has(.filename:not(:empty))) .remove { display:none }
+  .remove { justify-self:end; background:white }
+  .fix { margin:12px 0 }
+  .status[data-state="pass"] { color:#176339 }
+  .status[data-state="fail"], :global(li.fail) { color:#9c3021 }
+  ul { padding-left:20px; margin:8px 0 0 }
+  .links { flex-wrap:wrap }
+  .links:empty, .filename:empty { display:none }
+  section { margin:36px 0; max-width:72ch }
+  section p { margin:10px 0 }
+  .result :global(img) { display:block; max-width:100%; max-height:200px; margin:12px 0 }
+  @media(max-width:760px) {
+  article { grid-template-columns:minmax(0,1fr); gap:16px }
+    .pixels { flex-wrap:wrap }
+    .pixels label { flex-basis:90px }
+  }
+</style>

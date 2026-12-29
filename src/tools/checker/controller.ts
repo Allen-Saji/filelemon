@@ -1,10 +1,13 @@
 import { compare, correct, inspect, type Facts, type Rules } from "./check";
 
+import { named, update } from "./kit";
+import { slots, type Slot } from "./ibps";
+
 const list = document.querySelector("#files")!;
 const template = document.querySelector<HTMLTemplateElement>("#slot")!;
 const add = document.querySelector<HTMLButtonElement>("#add")!;
 
-function addFile() {
+function addFile(slot?: Slot) {
   const root = template.content.firstElementChild!.cloneNode(
     true,
   ) as HTMLElement;
@@ -21,6 +24,51 @@ function addFile() {
   const inputs = [
     ...root.querySelectorAll<HTMLInputElement>('[type="number"]'),
   ];
+  const base = find<HTMLInputElement>("[name=basename]");
+  const pad = find<HTMLInputElement>("[type=checkbox]");
+  const save = document.createElement("a");
+  find(".links").after(save);
+  let ready: File | undefined;
+  let extension = "";
+  function rename() {
+    if (!ready) return;
+    const output = named(ready, base.value, extension);
+    save.download = output.name;
+    save.textContent =
+      (download ? "Download corrected " + extension + " - " : "Download ") +
+      output.name;
+    update(root, output);
+  }
+  function publish(file: File, format: string, corrected = false) {
+    ready = file;
+    extension = format;
+    save.href = download || URL.createObjectURL(file);
+    save.hidden = false;
+    rename();
+    if (corrected) fix.hidden = true;
+  }
+  if (slot) {
+    find("h2").textContent = slot.title;
+    find(".custom").hidden = true;
+    find(".hint").hidden = false;
+    find(".hint").textContent =
+      "JPG, " +
+      slot.min +
+      " to " +
+      slot.max +
+      " KB. Preferred " +
+      slot.width +
+      " x " +
+      slot.height +
+      " px. " +
+      slot.hint;
+    format.value = "JPG";
+    base.value = slot.name;
+    find<HTMLInputElement>("[name=min]").value = String(slot.min);
+    find<HTMLInputElement>("[name=max]").value = String(slot.max);
+    picker.setAttribute("aria-label", "Choose " + slot.title);
+    find(".remove").textContent = "Clear file";
+  }
   let facts: Facts | undefined;
   let job = new AbortController();
   let download = "";
@@ -30,7 +78,11 @@ function addFile() {
     revision++;
     fix.onclick = null;
     fix.hidden = true;
-    if (download) URL.revokeObjectURL(download);
+    ready = undefined;
+    update(root);
+    if (save.href) URL.revokeObjectURL(save.href);
+    save.removeAttribute("href");
+    save.hidden = true;
     download = "";
     result.replaceChildren();
     fix.disabled = false;
@@ -92,7 +144,13 @@ function addFile() {
     const checked = rows.filter((row) => row.ok !== undefined);
     const failed = checked.filter((row) => !row.ok).length;
     if (!checked.length) return message("Enter requirements to compare");
-    if (!failed) return message("Matches all entered requirements", "pass");
+    if (!failed) {
+      publish(file, facts.format);
+      return message(
+        slot ? "Format and size match" : "Matches all entered requirements",
+        "pass",
+      );
+    }
     message(
       failed + " of " + checked.length + " checks need attention",
       "fail",
@@ -104,6 +162,7 @@ function addFile() {
         link(links, "/compress-pdf/", "Compress PDF");
     } else if (pdf) link(links, "/jpg-to-pdf/", "Make a PDF");
     else {
+      find(".padding").hidden = !rules.min || rules.format === "PNG";
       const png = rules.format === "PNG";
       fix.textContent = "Create corrected " + (png ? "PNG" : "JPG");
       find(".repair p").textContent =
@@ -117,7 +176,15 @@ function addFile() {
       const sourceDpi = facts.dpi?.[0];
       const dpi =
         rules.dpi ?? (sourceDpi && sourceDpi <= 65535 ? sourceDpi : 300);
-      fix.onclick = () => void makeCopy(file, rules, dpi);
+      fix.onclick = () =>
+        void makeCopy(
+          file,
+          slot ? { ...rules, width: slot.width, height: slot.height } : rules,
+          slot ? 200 : dpi,
+        );
+      if (slot)
+        find(".repair p").textContent =
+          "Fit to the preferred dimensions at 200 DPI with white margins.";
     }
   }
 
@@ -126,7 +193,7 @@ function addFile() {
     fix.disabled = true;
     result.textContent = "Creating and checking copy...";
     try {
-      const copy = await correct(file, rules, dpi);
+      const copy = await correct(file, rules, dpi, pad.checked);
       if (current !== revision) return;
       const actual = await inspect(copy, job.signal);
       if (current !== revision) return;
@@ -151,13 +218,12 @@ function addFile() {
         actual.size / 1000 +
         " KB";
       result.append(preview);
-      link(result, download, "Download corrected " + actual.format).download =
-        copy.name;
+      publish(copy, actual.format, true);
     } catch (error) {
       if (current === revision) {
         const explanation = (error as Error).message;
         result.textContent = explanation.includes("allow JPG comments")
-          ? "The JPG falls below the minimum size. Try a more detailed original."
+          ? "The JPG falls below the minimum size. Try a more detailed original or enable JPG comment padding."
           : explanation;
       }
     } finally {
@@ -188,19 +254,30 @@ function addFile() {
       message(error, "fail");
     }
   };
-  find(".settings").oninput = () => {
+  pad.oninput = refresh;
+  find(".settings").oninput = (event) => {
+    if (event.target === base) return rename();
     refresh();
     if (error) message(error, "fail");
   };
   find(".remove").onclick = () => {
     job.abort();
     clearResult();
+    if (slot) {
+      picker.value = "";
+      picker.dispatchEvent(new Event("change"));
+      picker.focus();
+      return;
+    }
     root.remove();
+    update(root);
     if (!list.childElementCount) addFile();
     add.focus();
   };
+  refresh();
   return format;
 }
 
-addFile();
+if (list.getAttribute("data-preset")) slots.forEach(addFile);
+else addFile();
 add.onclick = () => addFile().focus();
