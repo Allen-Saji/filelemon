@@ -1,0 +1,122 @@
+import { expect, test, type Page } from "@playwright/test";
+import { PDFDocument } from "pdf-lib";
+
+const route = "/application-file-checker/";
+async function sample(page: Page) {
+  const data = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 320;
+    c.height = 180;
+    c.getContext("2d")!.fillRect(20, 30, 90, 10);
+    return c.toDataURL().split(",")[1];
+  });
+  return {
+    name: "renamed.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from(data, "base64"),
+  };
+}
+
+test("checks bytes, fixes a signature, verifies download and invalidates stale results", async ({
+  page,
+}) => {
+  await page.goto(route);
+  const file = await sample(page);
+  await page.getByLabel("Required format").selectOption("JPG");
+  await page.getByLabel("Width (px)").fill("140");
+  await page.getByLabel("Height (px)").fill("60");
+  await page.getByLabel("DPI", { exact: true }).fill("200");
+  await page.getByLabel("Max KB").fill("20");
+  await page.locator("[type=file]").setInputFiles(file);
+  await expect(page.locator("ul")).toContainText("Format: PNG");
+  await expect(page.locator(".status")).toHaveAttribute("data-state", "fail");
+  await page.locator(".fix").click();
+  await expect(page.locator(".result")).toContainText(
+    "Copy matches - 140 x 60 px, 200 DPI",
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByText("Download corrected JPG").click(),
+  ]);
+  await page.locator("[type=file]").setInputFiles(await download.path());
+  await expect(page.locator(".status")).toHaveAttribute("data-state", "pass");
+  await page.getByLabel("Max KB").fill("0.001");
+  await expect(page.locator(".status")).toHaveAttribute("data-state", "fail");
+  await expect(page.locator(".result a")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
+});
+
+test("multiple independent rules, inclusive limits and PDF parsing", async ({
+  page,
+}) => {
+  await page.goto(route);
+  const file = await sample(page);
+  const cards = page.locator("article");
+  const first = cards.first();
+  await first.locator("[type=file]").setInputFiles(file);
+  await expect(first.locator(".status")).toContainText("Enter requirements");
+  for (const name of ["min", "max"])
+    await first
+      .locator("[name=" + name + "]")
+      .fill(String(file.buffer.length / 1000));
+  await expect(first.locator(".status")).toHaveAttribute("data-state", "pass");
+  await page.locator("#add").click();
+  const second = cards.nth(1);
+  await second.locator("select").selectOption("PDF");
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  await second
+    .locator("[type=file]")
+    .setInputFiles({
+      name: "copy.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await doc.save()),
+    });
+  await expect(second.locator(".status")).toHaveAttribute("data-state", "pass");
+  await expect(second.locator("ul")).toContainText("Pages: 1");
+  await first.locator("[name=min]").fill("999");
+  await expect(first.locator(".status")).toContainText("exceeds");
+  await expect(second.locator(".status")).toHaveAttribute("data-state", "pass");
+  await second.locator(".remove").click();
+  await expect(cards).toHaveCount(1);
+});
+
+test("unreadable files and missing DPI never pass", async ({ page }) => {
+  await page.goto(route);
+  await page.locator("[name=dpi]").fill("300");
+  const input = page.locator("[type=file]");
+  const file = await sample(page);
+  await input.setInputFiles({ ...file, buffer: Buffer.from("fake") });
+  await expect(page.locator(".status")).toContainText("Renaming");
+  const data = file.buffer;
+  const pos = data.indexOf("pHYs");
+  if (pos > 0)
+    file.buffer = Buffer.concat([
+      data.subarray(0, pos - 4),
+      data.subarray(pos + 17),
+    ]);
+  await input.setInputFiles(file);
+  await expect(page.locator("ul")).toContainText("DPI: unverified");
+  await expect(page.locator(".status")).toHaveAttribute("data-state", "fail");
+});
+
+test("PNG correction sets both density axes and clears on rule changes", async ({
+  page,
+}) => {
+  await page.goto(route);
+  await page.locator("select").selectOption("PNG");
+  await page.locator("[name=dpi]").fill("300");
+  await page.locator("[type=file]").setInputFiles(await sample(page));
+  await page.getByText("Create corrected PNG").click();
+  await expect(page.locator(".result")).toContainText("Copy matches");
+  await expect(page.locator(".result img")).toHaveJSProperty(
+    "naturalWidth",
+    320,
+  );
+  await page.locator("[name=dpi]").fill("200");
+  await expect(page.locator(".result a")).toHaveCount(0);
+});

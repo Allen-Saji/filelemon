@@ -233,6 +233,6 @@ test("the canonical tool and its search and sharing metadata work without JavaSc
     expect(await (await request.get("/sitemap.xml")).text()).toContain("<loc>" + canonical + "</loc>");
     expect(await (await request.get("/robots.txt")).text()).toContain(new URL("/sitemap.xml", canonical!).href);
     await page.goto("/");
-    await expect(page.locator(".card")).toHaveCount(33);
+    await expect(page.locator(".card")).toHaveCount(34);
   } finally { await context.close(); }
 });

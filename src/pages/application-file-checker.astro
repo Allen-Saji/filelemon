@@ -1,0 +1,103 @@
+---
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Icon from "../components/Icon.astro";
+import { checker } from "../tools/catalog";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Application file checker for photos, signatures and PDFs | FileLemon</title>
+    <meta name="description" content="Check JPG, PNG and PDF files against application requirements. Compare file size, format, image dimensions and DPI in your browser." />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="/lemon.svg" />
+  </head>
+  <body>
+    <Header />
+    <main class="editor">
+      <div class="title"><Icon icon={checker.icon} /><h1>{checker.name}</h1></div>
+      <p>Copy the limits from your form. Leave a field blank to skip it. Each file has its own rules.</p>
+      <div id="files"></div>
+      <template id="slot">
+        <article>
+          <div class="pane settings">
+            <h2>Requirements</h2>
+            <label>Required format
+              <select name="format">
+                <option value="">Any supported format</option>
+                <option>JPG</option><option>PNG</option><option>PDF</option>
+              </select>
+            </label>
+            <div class="pair">
+              <label>Min KB<input type="number" name="min" min="0" step="0.001" /></label>
+              <label>Max KB<input type="number" name="max" min="0.001" step="0.001" /></label>
+            </div>
+            <div class="pair pixels">
+              <label>Width (px)<input type="number" name="width" min="1" /></label>
+              <label>Height (px)<input type="number" name="height" min="1" /></label>
+              <label>DPI<input type="number" name="dpi" min="1" max="65535" /></label>
+            </div>
+            <small>1 KB = 1,000 bytes. Files exactly at either limit pass.</small>
+          </div>
+          <div class="pane">
+            <label class="pick">
+              <strong>Choose file</strong>
+              JPG, PNG or PDF up to 50 MB
+              <input type="file" accept=".jpg,.jpeg,.png,.pdf" aria-label="Choose file" />
+            </label>
+            <b class="filename"></b>
+            <div aria-live="polite">
+              <h2 class="status">Waiting for a file</h2>
+              <ul></ul>
+            </div>
+            <div class="repair" hidden>
+              <p></p>
+              <button class="fix">Create corrected JPG</button>
+              <div class="result" role="status"></div>
+            </div>
+            <div class="links"></div>
+            <button class="remove">Remove file</button>
+          </div>
+        </article>
+      </template>
+      <button id="add">+ Add another file</button>
+      <section>
+        <h2>What the checker covers</h2>
+        <p>Use still images up to 16 megapixels and 8,192 pixels per side. Dimensions follow the displayed orientation. DPI comes from JPG or PNG metadata. PDFs are checked for format and size only.</p>
+        <p>Review the image, filename and any live capture instructions yourself. Matching these limits cannot guarantee acceptance.</p>
+      </section>
+    </main>
+    <Footer />
+    <script>import "../tools/checker/controller";</script>
+  </body>
+</html>
+<style>
+  article {
+    display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap:24px; margin:24px 0; align-items:start;
+    border-top:var(--line); padding-top:24px;
+  }
+  button {
+    background:var(--lemon); border:var(--line); box-shadow:2px 2px var(--ink);
+    min-height:44px; padding:8px 16px; font-weight:650;
+  }
+  button:hover { background:#ffef99 }
+  article:only-child:not(:has(.filename:not(:empty))) .remove { display:none }
+  .remove { justify-self:end; background:white }
+  .fix { margin:12px 0 }
+  .status[data-state="pass"] { color:#176339 }
+  .status[data-state="fail"], :global(li.fail) { color:#9c3021 }
+  ul { padding-left:20px; margin:8px 0 0 }
+  .links { flex-wrap:wrap }
+  .links:empty, .filename:empty { display:none }
+  section { margin:36px 0; max-width:72ch }
+  section p { margin:10px 0 }
+  .result :global(img) { display:block; max-width:100%; max-height:200px; margin:12px 0 }
+  @media(max-width:760px) {
+    article { grid-template-columns:minmax(0,1fr); gap:16px }
+    .pixels { flex-wrap:wrap }
+    .pixels label { flex-basis:90px }
+  }
+</style>

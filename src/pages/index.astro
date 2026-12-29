@@ -3,9 +3,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Orchard from "../components/Orchard.astro";
 import Icon from "../components/Icon.astro";
-import { catalog as images } from "../tools/studio/catalog";
-import { pdfTools } from "../tools/pdf/catalog";
-const catalog = [...images, ...pdfTools];
+import { catalog } from "../tools/catalog";
 const aliases: Record<string, string> = {
   "extract-text-from-pdf": "pdf to txt copy text",
   "redact-pdf": "black out hide confidential",
@@ -52,7 +50,7 @@ const aliases: Record<string, string> = {
       </section>
       <div id="tools">
         <div class="filters">
-          {["All tools", "PDF", "Images", "Photos", "Signatures"].map(
+          {["All tools", "PDF", "Images", "Photos", "Signatures", "Applications"].map(
             (label, i) => (
               <button aria-pressed={i === 0}>{label}</button>
             ),

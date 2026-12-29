@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { catalog as images } from "../src/tools/studio/catalog";
-import {pdfTools} from "../src/tools/pdf/catalog";
-const catalog=[...images,...pdfTools];
+import { catalog } from "../src/tools/catalog";
 import { unzipSync } from "fflate";
 
 test("directory search and categories link directly to each tool", async ({
