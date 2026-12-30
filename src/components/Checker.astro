@@ -25,7 +25,11 @@ const tool = preset ?? checker;
       {preset ? <aside>
         <strong>{preset.cycle}. Check your cycle before applying.</strong>
         <p>{preset.instructions}</p>
-        <p><a href={preset.source}>{preset.notice}</a> checked {preset.verified}. <a href="/application-file-checker/">Use custom requirements</a></p>
+        <p><a href={preset.source}>{preset.notice}</a> checked <time>{preset.verified}</time>.</p>
+        <div class="links">
+          {preset.guideLink && <a href={preset.guideLink.url}>{preset.guideLink.label}</a>}
+          <a href="/application-file-checker/">Use custom requirements</a>
+        </div>
       </aside> : <div><p>Copy the limits from your form. Leave a field blank to skip it. Each file has its own rules.</p>
         <nav class="links" aria-label="Exam presets">{presets.map(p => <a href={'/'+p.slug+'/'}>{p.name}</a>)}</nav></div>}
       <div id="files" data-preset={preset?.slug ?? ""}></div>
@@ -99,6 +103,8 @@ const tool = preset ?? checker;
   </body>
 </html>
 <style>
+  time { white-space:nowrap }
+  aside .links { row-gap:0 }
   .extras { margin-top:24px }
   .extras button { margin:10px 10px 0 0; max-width:100% }
   aside, .kit { padding:16px; background:#fff8ce; border:var(--line); }

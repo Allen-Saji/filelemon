@@ -1,4 +1,11 @@
-import { compare, correct, inspect, type Facts, type Rules } from "./check";
+import {
+  withinBounds,
+  compare,
+  correct,
+  inspect,
+  type Facts,
+  type Rules,
+} from "./check";
 
 import { named, update } from "./kit";
 import { presets, type Slot } from "./presets";
@@ -53,26 +60,42 @@ function addFile(slot?: Slot, extra?: HTMLButtonElement) {
     find(".custom").hidden = true;
     find(".hint").hidden = false;
     format.value = slot.format ?? "JPG";
-    const dimensions = slot.width
-      ? " Preferred " + slot.width + " x " + slot.height + " px."
-      : "";
+    const bounds = slot.bounds;
+    const dimensions = bounds
+      ? " Width " +
+        bounds.width.join(" to ") +
+        " px, height " +
+        bounds.height.join(" to ") +
+        " px. Ratio " +
+        bounds.ratio.join(" to ") +
+        "."
+      : slot.width
+        ? (slot.exact ? " Required " : " Preferred ") +
+          slot.width +
+          " x " +
+          slot.height +
+          " px."
+        : "";
     const label = suggested ? " suggested target" : "";
+    const size =
+      slot.min === undefined
+        ? "up to " + slot.max
+        : slot.min + " to " + slot.max;
     find(".hint").textContent =
       format.value +
       label +
       ", " +
-      slot.min +
-      " to " +
-      slot.max +
+      size +
       " KB." +
       dimensions +
       " " +
       slot.hint;
+    base.readOnly = !!slot.fixedName;
     if (suggested)
       find("small").textContent =
         "1 KB = 1,000 bytes. Check the portal if your file is outside the suggested range.";
     base.value = slot.name;
-    find<HTMLInputElement>("[name=min]").value = String(slot.min);
+    find<HTMLInputElement>("[name=min]").value = String(slot.min ?? "");
     find<HTMLInputElement>("[name=max]").value = String(slot.max);
     if (slot.alternatives) {
       const range = document.createElement("select");
@@ -136,7 +159,11 @@ function addFile(slot?: Slot, extra?: HTMLButtonElement) {
     find("ul").replaceChildren();
     const pdf = format.value === "PDF";
     find(".pixels").hidden = pdf;
-    const rules: Rules = { format: format.value };
+    const rules: Rules = { format: format.value, bounds: slot?.bounds };
+    if (slot?.exact) {
+      rules.width = slot.width;
+      rules.height = slot.height;
+    }
     for (const input of inputs) {
       if (pdf && input.closest(".pixels")) continue;
       if (!input.validity.valid) {
@@ -182,7 +209,9 @@ function addFile(slot?: Slot, extra?: HTMLButtonElement) {
         suggested
           ? "Matches the suggested target"
           : slot
-            ? "Format and size match"
+            ? slot.bounds || slot.exact
+              ? "Format, size and dimensions match"
+              : "Format and size match"
             : "Matches all entered requirements",
         "pass",
       );
@@ -212,15 +241,28 @@ function addFile(slot?: Slot, extra?: HTMLButtonElement) {
       const sourceDpi = facts.dpi?.[0];
       const dpi =
         rules.dpi ?? (sourceDpi && sourceDpi <= 65535 ? sourceDpi : 300);
-      fix.onclick = () =>
-        void makeCopy(
-          file,
-          slot ? { ...rules, width: slot.width, height: slot.height } : rules,
-          slot?.width ? 200 : dpi,
-        );
-      if (slot?.width)
+      const output = { ...rules };
+      if (slot?.bounds) {
+        const { width, height } = facts;
+        [output.width, output.height] = withinBounds(width, height, slot.bounds)
+          ? [width, height]
+          : slot.bounds.fit;
+      } else if (slot?.width) {
+        output.width = slot.width;
+        output.height = slot.height;
+      }
+      const preferred = slot?.width && !slot.exact;
+      fix.onclick = () => void makeCopy(file, output, preferred ? 200 : dpi);
+      if (preferred)
         find(".repair p").textContent =
           "Fit to the preferred dimensions at 200 DPI with white margins.";
+      else if (slot && output.width)
+        find(".repair p").textContent =
+          "Fit to " +
+          output.width +
+          " x " +
+          output.height +
+          " px with white margins. Review the preview before uploading.";
     }
   }
 

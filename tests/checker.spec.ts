@@ -251,3 +251,125 @@ test("NEET identifies the conflicting ranges and rechecks the selected one", asy
     .selectOption({ index: 2 });
   await expect(hand.locator("ul")).toContainText("required 50 to 300 KB");
 });
+
+async function jpg(page: Page, width: number, height: number, size: number) {
+  const data = await page.evaluate(
+    ([w, h]) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      return canvas.toDataURL("image/jpeg").split(",")[1];
+    },
+    [width, height],
+  );
+  const raw = Buffer.from(data, "base64");
+  return {
+    name: "input.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.concat([raw, Buffer.alloc(size - raw.length)]),
+  };
+}
+
+test("UPSC assigns the official filenames to originals and corrected files", async ({
+  page,
+}) => {
+  await page.goto("/upsc-cse-2026/");
+  const cards = page.locator("article");
+  await cards
+    .first()
+    .locator("[type=file]")
+    .setInputFiles(await jpg(page, 400, 400, 20000));
+  await cards
+    .last()
+    .locator("[type=file]")
+    .setInputFiles(await sample(page));
+  await cards.last().locator("[type=checkbox]").check();
+  await cards.last().locator(".fix").click();
+  await expect(cards.last().locator("[name=basename]")).toHaveJSProperty(
+    "readOnly",
+    true,
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#zip").click(),
+  ]);
+  const files = unzipSync(await readFile(await download.path()));
+  expect(Object.keys(files).sort()).toEqual(["photo.jpg", "signature.jpg"]);
+});
+
+test("Kerala PSC enforces exact dimensions and inclusive maximum without a minimum", async ({
+  page,
+}) => {
+  await page.goto("/kerala-psc-otr/");
+  for (const [i, h] of [200, 100].entries()) {
+    const card = page.locator("article").nth(i);
+    const input = card.locator("[type=file]");
+    await input.setInputFiles(await jpg(page, 151, h, 30000));
+    await expect(card.locator("ul")).toContainText("Check - Width");
+    await card.locator(".fix").click();
+    await expect(card.locator(".result")).toContainText("150 x " + h + " px");
+    await input.setInputFiles(await jpg(page, 150, h, 30001));
+    await expect(card.locator("ul")).toContainText("Check - Size");
+    await input.setInputFiles(await jpg(page, 150, h, 30000));
+    await expect(card.locator(".status")).toHaveAttribute("data-state", "pass");
+  }
+  await expect(page.locator("#zip")).toBeEnabled();
+});
+
+test("GATE checks both pixel ranges and width divided by height", async ({
+  page,
+}) => {
+  await page.goto("/gate-2026/");
+  for (const [index, width, height, valid] of [
+    [0, 200, 260, true],
+    [0, 530, 690, true],
+    [0, 199, 260, false],
+    [0, 330, 500, true],
+    [0, 329, 500, false],
+    [0, 445, 500, true],
+    [0, 446, 500, false],
+    [1, 250, 80, true],
+    [1, 580, 180, true],
+    [1, 275, 100, true],
+    [1, 375, 100, true],
+    [1, 376, 100, false],
+  ] as const) {
+    const card = page.locator("article").nth(index);
+    await card
+      .locator("[type=file]")
+      .setInputFiles(await jpg(page, width, height, 15000));
+    await expect(card.locator(".status")).toHaveAttribute(
+      "data-state",
+      valid ? "pass" : "fail",
+    );
+  }
+  const signature = page.locator("article").last();
+  await signature.locator(".fix").click();
+  await expect(signature.locator(".result")).toContainText("below the minimum");
+  await expect(signature.locator("a[download][href]")).toHaveCount(0);
+  await signature.locator("[type=checkbox]").check();
+  await signature.locator(".fix").click();
+  await expect(signature.locator(".result")).toContainText("540 x 160 px");
+});
+
+test("CUET accepts 50 KB signatures and keeps supporting documents optional", async ({
+  page,
+}) => {
+  await page.goto("/cuet-ug-2026/");
+  const cards = page.locator("article");
+  await expect(cards).toHaveCount(2);
+  await cards
+    .first()
+    .locator("[type=file]")
+    .setInputFiles(await jpg(page, 400, 500, 10000));
+  const input = cards.nth(1).locator("[type=file]");
+  await input.setInputFiles(await jpg(page, 400, 150, 50001));
+  await expect(cards.nth(1).locator("ul")).toContainText("Check - Size");
+  await input.setInputFiles(await jpg(page, 400, 150, 50000));
+  await expect(page.locator("#zip")).toBeEnabled();
+  await page.locator('[data-extra="disability"]').click();
+  await expect(cards.last().locator(".hint")).toContainText(
+    "PDF, 50 to 300 KB",
+  );
+  await expect(page.locator("#zip")).toBeDisabled();
+});

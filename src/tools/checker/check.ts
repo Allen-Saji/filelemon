@@ -4,7 +4,30 @@ import { openPdf } from "../pdf/media";
 import { canvas, exportImage } from "../studio/output";
 import { density, pngDensity } from "./density";
 
+export type ImageBounds = {
+  width: [number, number];
+  height: [number, number];
+  ratio: [number, number];
+  fit: [number, number];
+};
+
+export function withinBounds(
+  width: number,
+  height: number,
+  bounds: ImageBounds,
+) {
+  return (
+    width >= bounds.width[0] &&
+    width <= bounds.width[1] &&
+    height >= bounds.height[0] &&
+    height <= bounds.height[1] &&
+    width / height >= bounds.ratio[0] &&
+    width / height <= bounds.ratio[1]
+  );
+}
+
 export type Rules = {
+  bounds?: ImageBounds;
   format: string;
   min?: number;
   max?: number;
@@ -88,6 +111,16 @@ export function compare(f: Facts, r: Rules) {
   );
   if (f.format === "PDF") row("Pages", String(f.pages));
   for (const key of ["width", "height", "dpi"] as const) {
+    if (r.bounds && key !== "dpi" && f.format !== "PDF") {
+      const [min, max] = r.bounds[key];
+      row(
+        key === "width" ? "Width" : "Height",
+        f[key] + " px",
+        min + " to " + max + " px",
+        f[key] >= min && f[key] <= max,
+      );
+      continue;
+    }
     const target = r[key];
     if (f.format === "PDF" && !target) continue;
     const label = { width: "Width", height: "Height", dpi: "DPI" }[key];
@@ -104,6 +137,16 @@ export function compare(f: Facts, r: Rules) {
       actual,
       (target && String(target) + unit) || undefined,
       target ? !!values && values.every((v) => v === target) : undefined,
+    );
+  }
+  if (r.bounds && f.format !== "PDF") {
+    const ratio = f.width / f.height;
+    const [min, max] = r.bounds.ratio;
+    row(
+      "Aspect ratio",
+      String(Number(ratio.toFixed(5))),
+      min + " to " + max,
+      ratio >= min && ratio <= max,
     );
   }
   return rows;

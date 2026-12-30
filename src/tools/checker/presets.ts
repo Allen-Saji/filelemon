@@ -1,13 +1,17 @@
+import type { ImageBounds } from "./check";
 import { ibps, slots } from "./ibps";
 
 export interface Slot {
   title: string;
   name: string;
   format?: "JPG" | "PDF";
-  min: number;
+  min?: number;
   max: number;
   width?: number;
   height?: number;
+  exact?: boolean;
+  fixedName?: boolean;
+  bounds?: ImageBounds;
   hint: string;
   alternatives?: { min: number; max: number; label: string }[];
 }
@@ -23,6 +27,7 @@ export interface Preset {
   source: string;
   verified: string;
   notice: string;
+  guideLink?: { url: string; label: string };
   cycle: string;
   instructions: string;
   files: Slot[];
@@ -65,6 +70,131 @@ const disability = pdf(
   "Use the applicable disability or UDID certificate.",
 );
 export const presets: Preset[] = [
+  {
+    ...common,
+    slug: "upsc-cse-2026",
+    name: "UPSC CSE (2026)",
+    title: "UPSC Civil Services 2026 photo and signature checker",
+    description: "Check JPG sizes and save photo.jpg and signature.jpg.",
+    guide: "Civil Services Preliminary CAF photo signature filename",
+    source:
+      "https://upsc.gov.in/uploads/2026/05/Civil-Services-Preliminary-Examination-2026-Notice-E.pdf#page=18",
+    notice: "UPSC CSE 2026 notice",
+    guideLink: {
+      url: "https://upsconline.nic.in/ngrp/assets/PDF/instruction-photo-signature-upload-upsc.pdf",
+      label: "UPSC upload guide",
+    },
+    instructions:
+      "Capture a live photo in the application too. Downloads use the names in the upload guide. Check the images against the portal before submitting.",
+    files: [
+      {
+        ...photo,
+        min: 20,
+        fixedName: true,
+        hint: "Face the camera with both ears visible. Your face should fill at least 75% of the photo.",
+      },
+      {
+        ...signature,
+        min: 20,
+        fixedName: true,
+        hint: "Sign three times in black ink, one below the other on white paper. Check the portal for dimensions. The guide says 350 to 500 pixels without specifying an axis, so this check covers format and size only.",
+      },
+    ],
+  },
+  {
+    ...common,
+    slug: "kerala-psc-otr",
+    name: "Kerala PSC registration",
+    cycle: "One-time registration",
+    title: "Kerala PSC Thulasi photo and signature size checker",
+    description:
+      "Fit your registration photo and signature to the required pixels and 30 KB limit.",
+    guide: "Kerala Public Service Commission OTR 150 x 200 150 x 100 JPG",
+    source:
+      "https://www.keralapsc.gov.in/sites/default/files/inline-files/document_243_-2-74.pdf#page=43",
+    notice: "Kerala PSC general conditions, section 7",
+    guideLink: {
+      url: "/name-date-photo/",
+      label: "Add a name and date before checking",
+    },
+    instructions:
+      "For a new profile, use a photo taken within the last six months. Check the name and date yourself. The tool checks pixels, format and file size.",
+    files: [
+      {
+        title: "Photograph",
+        name: "photo",
+        max: 30,
+        width: 150,
+        height: 200,
+        exact: true,
+        hint: "Print your name and the date the photo was taken at the bottom. Use a light background.",
+      },
+      {
+        title: "Signature",
+        name: "signature",
+        max: 30,
+        width: 150,
+        height: 100,
+        exact: true,
+        hint: "Keep every stroke visible and check the result at actual size.",
+      },
+    ],
+  },
+  {
+    ...common,
+    slug: "gate-2026",
+    name: "GATE (2026)",
+    title: "GATE 2026 photo and signature dimension checker",
+    description: "Check pixel ranges, aspect ratios and JPG sizes for GATE.",
+    guide: "GATE engineering GOAPS signature photo ratio dimensions",
+    source: "https://gate2026.iitg.ac.in/photograph-and-signature.html",
+    notice: "IIT Guwahati GATE 2026 specifications",
+    instructions:
+      "The aspect ratio is width divided by height. Check face and ink coverage yourself after any resize. Margins can make the subject too small.",
+    files: [
+      {
+        ...photo,
+        min: 5,
+        max: 600,
+        bounds: {
+          width: [200, 530],
+          height: [260, 690],
+          ratio: [0.66, 0.89],
+          fit: [420, 540],
+        },
+        hint: "Use a colour photo on white. Your face should cover 60 to 70% of the image.",
+      },
+      {
+        ...signature,
+        min: 3,
+        max: 300,
+        bounds: {
+          width: [250, 580],
+          height: [80, 180],
+          ratio: [2.75, 3.75],
+          fit: [540, 160],
+        },
+        hint: "Use black or dark blue ink. The signature should occupy 70 to 80% of the image.",
+      },
+    ],
+  },
+  {
+    ...common,
+    slug: "cuet-ug-2026",
+    name: "CUET UG (2026)",
+    title: "CUET UG 2026 photo, signature and document checker",
+    description:
+      "Check CUET photos and signatures with optional ID and disability documents.",
+    guide:
+      "Common University Entrance Test undergraduate NTA UDID identity proof",
+    source:
+      "https://cdnbbsr.s3waas.gov.in/s3d1a21da7bca4abff8b0b61b87597de73/uploads/2026/01/202601031633478370.pdf#page=10",
+    notice: "CUET UG 2026 bulletin, PDF page 10",
+    instructions:
+      "Capture a live photo separately in the application. Add the identity document if you verify without Aadhaar or DigiLocker. Include a disability certificate if applicable.",
+    files: [photo, { ...signature, max: 50 }],
+    extras: [id, disability],
+  },
   {
     ...common,
     slug: "ssc-cgl-2026",
