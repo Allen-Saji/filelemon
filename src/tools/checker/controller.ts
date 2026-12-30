@@ -159,7 +159,12 @@ function addFile(slot?: Slot, extra?: HTMLButtonElement) {
     find("ul").replaceChildren();
     const pdf = format.value === "PDF";
     find(".pixels").hidden = pdf;
-    const rules: Rules = { format: format.value, bounds: slot?.bounds };
+    const rules: Rules = {
+      format: format.value,
+      bounds: slot?.bounds,
+      minimum: slot?.minimum,
+      a4: slot?.a4,
+    };
     if (slot?.exact) {
       rules.width = slot.width;
       rules.height = slot.height;
@@ -209,9 +214,11 @@ function addFile(slot?: Slot, extra?: HTMLButtonElement) {
         suggested
           ? "Matches the suggested target"
           : slot
-            ? slot.bounds || slot.exact
-              ? "Format, size and dimensions match"
-              : "Format and size match"
+            ? slot.minimum || slot.a4
+              ? "File checks passed"
+              : slot.bounds || slot.exact
+                ? "Format, size and dimensions match"
+                : "Format and size match"
             : "Matches all entered requirements",
         "pass",
       );
@@ -221,12 +228,26 @@ function addFile(slot?: Slot, extra?: HTMLButtonElement) {
       "fail",
     );
     if (facts.format === "PDF") {
+      if (rules.a4 && facts.wrongPage)
+        link(links, "/resize-pdf/", "Resize PDF to A4");
       if (rules.format && !pdf)
         link(links, "/pdf-to-jpg/", "Convert PDF to JPG");
       if (facts.size / 1000 > (rules.max ?? Infinity))
         link(links, "/compress-pdf/", "Compress PDF");
     } else if (pdf) link(links, "/jpg-to-pdf/", "Make a PDF");
     else {
+      if (rules.minimum) {
+        const { width, height, dpi } = rules.minimum;
+        if (
+          facts.width < width ||
+          facts.height < height ||
+          !facts.dpi?.every((d) => d >= dpi)
+        ) {
+          links.textContent =
+            "Rescan at a higher resolution and keep the DPI metadata. Enlarging the file cannot recover detail.";
+          return;
+        }
+      }
       find(".padding").hidden = !rules.min || rules.format === "PNG";
       const png = rules.format === "PNG";
       fix.textContent = "Create corrected " + (png ? "PNG" : "JPG");
@@ -242,7 +263,10 @@ function addFile(slot?: Slot, extra?: HTMLButtonElement) {
       const dpi =
         rules.dpi ?? (sourceDpi && sourceDpi <= 65535 ? sourceDpi : 300);
       const output = { ...rules };
-      if (slot?.bounds) {
+      if (slot?.minimum) {
+        output.width = facts.width;
+        output.height = facts.height;
+      } else if (slot?.bounds) {
         const { width, height } = facts;
         [output.width, output.height] = withinBounds(width, height, slot.bounds)
           ? [width, height]
@@ -322,7 +346,11 @@ function addFile(slot?: Slot, extra?: HTMLButtonElement) {
     refresh();
     if (!file) return;
     try {
-      const info = await inspect(file, signal);
+      const info = await inspect(
+        file,
+        signal,
+        !!slot?.a4 && file.size <= slot.max * 1000,
+      );
       if (signal.aborted) return;
       facts = info;
       refresh();

@@ -1,4 +1,5 @@
-import type { ImageBounds } from "./check";
+import { recruitment } from "./recruitment";
+import type { ImageBounds, ImageMinimum } from "./check";
 import { ibps, slots } from "./ibps";
 
 export interface Slot {
@@ -10,6 +11,8 @@ export interface Slot {
   width?: number;
   height?: number;
   exact?: boolean;
+  a4?: boolean;
+  minimum?: ImageMinimum;
   fixedName?: boolean;
   bounds?: ImageBounds;
   hint: string;
@@ -70,6 +73,7 @@ const disability = pdf(
   "Use the applicable disability or UDID certificate.",
 );
 export const presets: Preset[] = [
+  ...recruitment,
   {
     ...common,
     slug: "upsc-cse-2026",

@@ -26,7 +26,11 @@ export function withinBounds(
   );
 }
 
+export type ImageMinimum = { width: number; height: number; dpi: number };
+
 export type Rules = {
+  minimum?: ImageMinimum;
+  a4?: boolean;
   bounds?: ImageBounds;
   format: string;
   min?: number;
@@ -36,7 +40,11 @@ export type Rules = {
   dpi?: number;
 };
 
-export async function inspect(file: File, signal: AbortSignal) {
+export async function inspect(
+  file: File,
+  signal: AbortSignal,
+  checkA4 = false,
+) {
   if (!file.size || file.size > 50_000_000)
     throw new Error("Choose a nonempty file up to 50 MB.");
   const header = await file.slice(0, 1024 * 1024).arrayBuffer();
@@ -48,9 +56,28 @@ export async function inspect(file: File, signal: AbortSignal) {
   ) {
     const lifetime = new AbortController();
     const doc = await openPdf(file, AbortSignal.any([signal, lifetime.signal]));
-    const pages = doc.numPages;
-    lifetime.abort();
-    return { format: "PDF", size: file.size, pages } as const;
+    try {
+      const pages = doc.numPages;
+      let wrongPage: number | undefined;
+      if (checkA4) {
+        for (let n = 1; n <= pages; n++) {
+          signal.throwIfAborted();
+          const page = await doc.getPage(n);
+          const { width, height } = page.getViewport({ scale: 25.4 / 72 });
+          // Allow PDF writers to round A4 dimensions to whole points.
+          if (
+            Math.abs(Math.min(width, height) - 210) > 0.5 ||
+            Math.abs(Math.max(width, height) - 297) > 0.5
+          ) {
+            wrongPage = n;
+            break;
+          }
+        }
+      }
+      return { format: "PDF", size: file.size, pages, wrongPage } as const;
+    } finally {
+      lifetime.abort();
+    }
   }
   if (
     file.size < 4 ||
@@ -110,6 +137,13 @@ export function compare(f: Facts, r: Rules) {
     limit ? kb >= (r.min ?? 0) && kb <= (r.max ?? Infinity) : undefined,
   );
   if (f.format === "PDF") row("Pages", String(f.pages));
+  if (r.a4 && f.format === "PDF" && kb <= (r.max ?? Infinity))
+    row(
+      "Paper",
+      f.wrongPage ? "Check page " + f.wrongPage : "A4",
+      "A4 on every page",
+      !f.wrongPage,
+    );
   for (const key of ["width", "height", "dpi"] as const) {
     if (r.bounds && key !== "dpi" && f.format !== "PDF") {
       const [min, max] = r.bounds[key];
@@ -132,6 +166,16 @@ export function compare(f: Facts, r: Rules) {
         : values
           ? values.join(" x ") + unit
           : "unverified";
+    if (r.minimum && f.format !== "PDF") {
+      const floor = r.minimum[key];
+      row(
+        label,
+        actual,
+        "at least " + floor + unit,
+        !!values && values.every((v) => v !== undefined && v >= floor),
+      );
+      continue;
+    }
     row(
       label,
       actual,

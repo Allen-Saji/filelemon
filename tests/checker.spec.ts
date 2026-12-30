@@ -373,3 +373,98 @@ test("CUET accepts 50 KB signatures and keeps supporting documents optional", as
   );
   await expect(page.locator("#zip")).toBeDisabled();
 });
+
+for (const [slug, annexure, clause] of [
+  ["sbi-po-2026", "II", ""],
+  ["sbi-clerk-2026", "II", ""],
+  ["ibps-po-xvi-2026", "III", "J"],
+  ["ibps-clerk-xvi-2026", "IV", "K"],
+]) {
+  test(
+    slug + " uses the right declaration and certificate requirements",
+    async ({ page }) => {
+      await page.goto("/" + slug + "/");
+      const cards = page.locator("article");
+      await expect(cards).toHaveCount(clause ? 5 : 4);
+      await expect(cards.nth(3).locator(".hint")).toContainText(
+        "Annexure " + annexure + " in English",
+      );
+      for (const [i, kb] of [20, 10, 20, 50].entries()) {
+        await cards
+          .nth(i)
+          .locator("[type=file]")
+          .setInputFiles(await jpg(page, 300, 180, kb * 1000));
+        await expect(cards.nth(i).locator(".status")).toHaveAttribute(
+          "data-state",
+          "pass",
+        );
+      }
+      if (clause) {
+        await expect(page.locator("#zip")).toBeDisabled();
+        const input = cards.nth(4).locator("[type=file]");
+        const doc = await PDFDocument.create();
+        doc.addPage([595, 842]);
+        const second = doc.addPage([612, 792]);
+        const upload = async () =>
+          input.setInputFiles({
+            name: "class10.pdf",
+            mimeType: "application/pdf",
+            buffer: Buffer.from(await doc.save()),
+          });
+        await upload();
+        await expect(cards.nth(4).locator("ul")).toContainText("Check page 2");
+        await expect(
+          cards.nth(4).locator('a[href="/resize-pdf/"]'),
+        ).toBeVisible();
+        second.setSize(842, 595);
+        await upload();
+        await expect(cards.nth(4).locator(".status")).toHaveAttribute(
+          "data-state",
+          "pass",
+        );
+        await page
+          .getByText("+ Clause " + clause + " (ix) certificate")
+          .click();
+        await expect(page.locator("#zip")).toBeDisabled();
+        await cards.last().locator(".remove").click();
+      } else {
+        await expect(cards.nth(3).locator(".hint")).toContainText(
+          "date of birth",
+        );
+      }
+      await expect(page.locator("#zip")).toBeEnabled();
+    },
+  );
+}
+
+test("Railway NTPC checks signature minima, both DPI axes and the 49 KB ceiling", async ({
+  page,
+}) => {
+  await page.goto("/rrb-ntpc-graduate-2025/");
+  const input = page.locator("[type=file]");
+  const jpeg = await jpg(page, 140, 60, 30000);
+  await input.setInputFiles(jpeg);
+  await expect(page.locator(".status")).toHaveAttribute("data-state", "fail");
+  await expect(page.locator(".fix")).toBeHidden();
+  for (const [w, h, size, y, pass] of [
+    [140, 60, 30000, 100, true],
+    [139, 60, 30000, 100, false],
+    [140, 59, 30000, 100, false],
+    [140, 60, 30000, 99, false],
+    [140, 60, 29999, 100, false],
+    [280, 120, 49000, 200, true],
+    [280, 120, 49001, 200, false],
+  ] as const) {
+    const file = await jpg(page, w, h, size);
+    const offset = file.buffer.indexOf("JFIF");
+    expect(offset).toBe(6);
+    file.buffer[offset + 7] = 1;
+    file.buffer.writeUInt16BE(100, offset + 8);
+    file.buffer.writeUInt16BE(y, offset + 10);
+    await input.setInputFiles(file);
+    await expect(page.locator(".status")).toHaveAttribute(
+      "data-state",
+      pass ? "pass" : "fail",
+    );
+  }
+});
