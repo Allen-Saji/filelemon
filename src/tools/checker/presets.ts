@@ -78,7 +78,7 @@ export const presets: Preset[] = [
     ...common,
     slug: "upsc-cse-2026",
     name: "UPSC CSE (2026)",
-    title: "UPSC Civil Services 2026 photo and signature checker",
+    title: "UPSC CSE 2026 photo and signature size checker",
     description: "Check JPG sizes and save photo.jpg and signature.jpg.",
     guide: "Civil Services Preliminary CAF photo signature filename",
     source:
@@ -203,7 +203,7 @@ export const presets: Preset[] = [
     ...common,
     slug: "ssc-cgl-2026",
     name: "SSC CGL (2026)",
-    title: "SSC CGL 2026 signature checker",
+    title: "SSC CGL 2026 signature size checker (10 to 20 KB)",
     description: "Check a scanned signature against the 10 to 20 KB JPG limit.",
     guide: "SSC Combined Graduate Level signature JPEG size",
     source:
@@ -246,7 +246,7 @@ export const presets: Preset[] = [
     ...common,
     slug: "neet-ug-2026",
     name: "NEET UG (2026)",
-    title: "NEET UG 2026 image and PDF checker",
+    title: "NEET UG 2026 photo, signature and PDF size checker",
     description:
       "Check your photo, signature, hand impressions and supporting PDFs.",
     guide:

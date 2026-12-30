@@ -2,8 +2,8 @@
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Icon from "../components/Icon.astro";
-import { checker } from "../tools/catalog";
-import { presets, type Preset } from "../tools/checker/presets";
+import { checker, examDirectory } from "../tools/catalog";
+import type { Preset } from "../tools/checker/presets";
 interface Props { preset?: Preset }
 const { preset } = Astro.props;
 const tool = preset ?? checker;
@@ -31,7 +31,7 @@ const tool = preset ?? checker;
           <a href="/application-file-checker/">Use custom requirements</a>
         </div>
       </aside> : <div><p>Copy the limits from your form. Leave a field blank to skip it. Each file has its own rules.</p>
-        <nav class="links" aria-label="Exam presets">{presets.map(p => <a href={'/'+p.slug+'/'}>{p.name}</a>)}</nav></div>}
+      </div>}
       <div id="files" data-preset={preset?.slug ?? ""}></div>
       <template id="slot">
         <article>
@@ -92,6 +92,9 @@ const tool = preset ?? checker;
         <button id="zip" disabled>Download ZIP</button>
         <p>Extract the ZIP before uploading. Review each file for clarity.</p>
       </section>
+      <nav class="links">
+        <a href={`/${examDirectory.slug}/`}>Browse Indian exams</a>
+      </nav>
       <section>
         <h2>What the checker covers</h2>
         <p>Use still images up to 16 megapixels and 8,192 pixels per side. Dimensions follow the displayed orientation. DPI comes from JPG or PNG metadata. PDF checks cover format and size. Where A4 is required, the checker also checks each page of PDFs within the size limit.</p>

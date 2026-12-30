@@ -1,6 +1,6 @@
 # [![FileLemon](docs/orchard.svg)](https://filelemon.com/)
 
-Prepare PDFs, photos and signatures for online forms. Your files stay in your browser. All 47 tools are free to use without an account.
+Prepare PDFs, photos and signatures for online forms. Your files stay in your browser. All 34 tools and 13 exam presets are free to use without an account.
 
 **[Open FileLemon](https://filelemon.com/)**
 

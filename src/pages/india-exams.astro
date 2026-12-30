@@ -1,0 +1,54 @@
+---
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Icon from "../components/Icon.astro";
+import { examDirectory } from "../tools/catalog";
+import { presets } from "../tools/checker/presets";
+
+const groups = [
+  { title: "Entrance exams", pattern: /^(jee|neet|gate|cuet)-/ },
+  { title: "Banking", pattern: /^(sbi|ibps)-/ },
+  { title: "Public recruitment", pattern: /^(ssc|upsc|kerala|rrb)-/ },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Indian exam photo, signature and document requirements | FileLemon</title>
+    <meta name="description" content={examDirectory.description} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="/lemon.svg" />
+  </head>
+  <body>
+    <Header />
+    <main class="editor">
+      <div class="title"><Icon icon={11} /><h1>Indian exams</h1></div>
+      <p>Choose the exam and year on your notice. Archived rules may differ from this year's requirements.</p>
+      <nav class="links"><a href="/application-file-checker/">Use custom requirements</a></nav>
+      {groups.map(({ title, pattern }) => (
+        <section>
+          <h2>{title}</h2>
+          <div class="cards">
+            {presets.filter(p => pattern.test(p.slug)).map(p => (
+              <a class="card" href={`/${p.slug}/`}>
+                <small>{p.cycle}</small>
+                <h3>{p.name}</h3>
+                <p>{p.description}</p>
+                <span aria-hidden="true">&#8599;</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </main>
+    <Footer />
+  </body>
+</html>
+<style>
+  section { margin-top: 32px }
+  h2 { margin-bottom: 16px }
+  h3 { margin: 8px 0; font-size: 21px; line-height: 1.2 }
+  small { display: block; padding-right: 28px; font-weight: 600 }
+</style>

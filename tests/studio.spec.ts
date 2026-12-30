@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { catalog as images } from "../src/tools/studio/catalog";
-import { catalog } from "../src/tools/catalog";
+import { catalog, pages } from "../src/tools/catalog";
 import { unzipSync } from "fflate";
 
 test("directory search and categories link directly to each tool", async ({
@@ -31,8 +31,8 @@ test("every tool has a unique static landing page and canonical", async ({
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const titles = new Set();
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/", ...catalog.map((t) => "/" + t.slug + "/")]) {
-    await page.goto(path);
+  for (const path of ["/", ...pages.map((t) => "/" + t.slug + "/")]) {
+    expect((await page.goto(path))?.status()).toBe(200);
     const canonical = await page
       .locator('link[rel="canonical"]')
       .getAttribute("href");
@@ -44,7 +44,7 @@ test("every tool has a unique static landing page and canonical", async ({
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(360);
   }
-  expect(titles.size).toBe(catalog.length + 1);
+  expect(titles.size).toBe(pages.length + 1);
 });
 
 for (const t of images.slice(1))

@@ -3,7 +3,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Orchard from "../components/Orchard.astro";
 import Icon from "../components/Icon.astro";
-import { catalog } from "../tools/catalog";
+import { catalog, applicationTools } from "../tools/catalog";
 const aliases: Record<string, string> = {
   "extract-text-from-pdf": "pdf to txt copy text",
   "redact-pdf": "black out hide confidential",
@@ -64,6 +64,7 @@ const aliases: Record<string, string> = {
             class="card"
             href={`/${t.slug}/`}
             data-group={t.group}
+            data-application={applicationTools.has(t.slug) ? "true" : undefined}
             data-query={[t.title, t.guide, t.slug, aliases[t.slug] || ""].join(
               " ",
             )}
@@ -74,6 +75,14 @@ const aliases: Record<string, string> = {
             <span aria-hidden="true">&#8599;</span>
           </a>
         ))}
+        <template id="exam-result">
+          <a class="card">
+            <Icon icon={11} />
+            <h2></h2>
+            <p></p>
+            <span aria-hidden="true">&#8599;</span>
+          </a>
+        </template>
       </section>
       <p id="empty" hidden>
         No matching tools. Try "PDF", "JPG" or "signature".
@@ -81,6 +90,8 @@ const aliases: Record<string, string> = {
     </main>
     <Footer />
     <script>
+      import { searchExams } from "../tools/checker/search";
+      const template = document.querySelector<HTMLTemplateElement>("#exam-result")!;
       const query = document.querySelector<HTMLInputElement>("#query")!;
       const buttons = document.querySelectorAll(".filters button");
       const cards = document.querySelectorAll<HTMLElement>(".card");
@@ -104,7 +115,18 @@ const aliases: Record<string, string> = {
         const words = phrase
           .split(/\W+/)
           .filter((w) => !["to", "in", "a", "how", "my", "an"].includes(w));
-        let n = 0;
+        const results = group === "All tools" || group === "Applications"
+          ? searchExams(phrase) : [];
+        document.querySelectorAll(".exam-result").forEach(item => item.remove());
+        for (const result of results) {
+          const card = template.content.firstElementChild!.cloneNode(true) as HTMLAnchorElement;
+          card.classList.add("exam-result");
+          card.href = "/" + result.slug + "/";
+          card.querySelector("h2")!.textContent = result.name;
+          card.querySelector("p")!.textContent = result.description;
+          template.before(card);
+        }
+        let n = results.length;
         for (const card of cards) {
           const content = (
             card.textContent +
@@ -112,7 +134,10 @@ const aliases: Record<string, string> = {
             card.dataset.query
           ).toLowerCase();
           card.hidden =
-            (group !== "All tools" && card.dataset.group !== group) ||
+            results.length > 0 ||
+            (group === "Applications"
+              ? !card.dataset.application
+              : group !== "All tools" && card.dataset.group !== group) ||
             (conversion
               ? card.getAttribute("href") !== conversion
               : !words.every(
